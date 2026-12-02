@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111418">
+<title>SharpGuide Companion</title>
+<style>
+  :root{
+    --bg:#111418; --card:#1b2026; --line:#2a313a; --text:#e8ecf1; --dim:#8c96a3;
+    --green:#22c55e; --blue:#3b82f6; --red:#ef4444; --none:#3a414b; --accent:#f5b83d;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
+  body{padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 80px)}
+  h1{font-size:18px;margin:4px 0 10px;display:flex;align-items:center;gap:8px}
+  h2{font-size:15px;margin:18px 0 8px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  button{font:inherit;border:0;border-radius:10px;padding:12px 14px;background:#2b333d;color:var(--text);font-weight:600}
+  button.primary{background:var(--accent);color:#1a1300}
+  button.danger{background:#5a1f22;color:#ffd6d6}
+  button:disabled{opacity:.4}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .grow{flex:1}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block}
+  .dot.on{background:var(--green)}
+  .muted{color:var(--dim);font-size:13px}
+  .warn{background:#3a2a10;border:1px solid #6b4d14;color:#ffe2a8;border-radius:12px;padding:12px;font-size:14px}
+  /* live */
+  #tile{border-radius:18px;padding:18px 16px;text-align:center;transition:background .12s;background:var(--none)}
+  #tile .angle{font-size:72px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+  #tile .sub{font-size:15px;opacity:.9;margin-top:6px}
+  #tile .hint{font-size:20px;font-weight:700;margin-top:8px;min-height:26px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--dim)}
+  #gauge{width:100%;height:46px;margin-top:12px;display:block}
+  /* settings */
+  label.f{display:block;margin:12px 0 6px;font-weight:600}
+  input[type=range]{width:100%}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{padding:8px 11px;border-radius:999px;background:#2b333d;font-size:14px}
+  .chip.sel{background:var(--accent);color:#1a1300}
+  .seg{display:flex;background:#2b333d;border-radius:10px;padding:3px}
+  .seg button{flex:1;background:transparent;padding:9px 4px;font-size:14px}
+  .seg button.sel{background:var(--accent);color:#1a1300}
+  .toggle{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+  .toggle:last-child{border-bottom:0}
+  .sw{position:relative;width:50px;height:30px}
+  .sw input{opacity:0;width:0;height:0}
+  .sw i{position:absolute;inset:0;background:#3a414b;border-radius:30px;transition:.15s}
+  .sw i:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+  .sw input:checked + i{background:var(--green)}
+  .sw input:checked + i:before{transform:translateX(20px)}
+  /* report */
+  .bar{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:8px 0}
+  .bar div{height:100%}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  .grade{font-size:44px;font-weight:800}
+  .hist{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:8px}
+  .hist div{flex:1;border-radius:3px 3px 0 0;min-height:1px}
+  /* tabs */
+  nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0c0f12;border-top:1px solid var(--line);
+      padding-bottom:env(safe-area-inset-bottom)}
+  nav button{flex:1;background:transparent;border-radius:0;padding:14px 0;color:var(--dim)}
+  nav button.sel{color:var(--accent)}
+  section{display:none} section.sel{display:block}
+  .rec{color:var(--red);font-weight:700}
+  pre{white-space:pre-wrap;font-size:12px;color:var(--dim)}
+</style>
+</head>
+<body>
+
+<h1><span class="dot" id="connDot"></span> SharpGuide <span class="muted" id="devName"></span></h1>
+
+<div id="noBle" class="warn" style="display:none">
+  This browser can't use Bluetooth. On iPhone, open this page in the free <b>Bluefy – Web BLE Browser</b> app
+  (Safari and Chrome on iOS don't support Web Bluetooth). You can still try <b>Demo</b> mode here.
+</div>
+
+<div class="card row">
+  <button class="primary grow" id="btnConnect">Connect to stick</button>
+  <button id="btnDemo">Demo</button>
+</div>
+<div class="muted" id="info" style="margin:-4px 2px 10px"></div>
+
+<!-- LIVE -->
+<section id="tab-live" class="sel">
+  <div id="tile">
+    <div class="sub" id="stateTxt">Not connected</div>
+    <div class="angle" id="angleTxt">--.-°</div>
+    <div class="sub" id="targetTxt">Target --° ±-</div>
+    <div class="hint" id="hintTxt"></div>
+  </div>
+  <svg id="gauge" viewBox="0 0 300 46" preserveAspectRatio="none"></svg>
+  <div class="stats">
+    <div class="stat"><b id="sA">0</b><span>Strokes A</span></div>
+    <div class="stat"><b id="sB">0</b><span>Strokes B</span></div>
+    <div class="stat"><b id="onPct">0%</b><span>On-angle (stick)</span></div>
+    <div class="stat"><b id="sideTxt">-</b><span>Side</span></div>
+    <div class="stat"><b id="batTxt">-</b><span>Battery</span></div>
+    <div class="stat"><b id="flagTxt">-</b><span>Modes</span></div>
+  </div>
+  <div class="card row" style="margin-top:12px">
+    <div class="grow"><div id="recState">Not recording</div><div class="muted" id="recSub">Start a session to get a report.</div></div>
+    <button class="primary" id="btnRec">Start session</button>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="tab-settings">
+  <div class="card">
+    <label class="f">Target angle: <span id="tgtVal">--</span>°</label>
+    <div class="chips" id="presetChips"></div>
+    <input type="range" id="tgt" min="5" max="45" step="0.5" value="20" style="margin-top:12px">
+    <div class="row" style="margin-top:6px">
+      <button id="tgtMinus">−0.5°</button><span class="grow"></span><button id="tgtPlus">+0.5°</button>
+    </div>
+
+    <label class="f">Tolerance</label>
+    <div class="seg" id="tolSeg">
+      <button data-v="0">Tight ±2°</button><button data-v="1">Normal ±3°</button><button data-v="2">Easy ±5°</button>
+    </div>
+
+    <label class="f">Screen brightness: <span id="brVal">--</span>%</label>
+    <input type="range" id="br" min="10" max="100" step="5" value="100">
+  </div>
+  <div class="card">
+    <div class="toggle"><span>Buzzer when off-angle</span><label class="sw"><input type="checkbox" id="fBuz"><i></i></label></div>
+    <div class="toggle"><span>Steady mode (smoothing)</span><label class="sw"><input type="checkbox" id="fSteady"><i></i></label></div>
+    <div class="toggle"><span>Show tenths of a degree</span><label class="sw"><input type="checkbox" id="fTenths"><i></i></label></div>
+  </div>
+  <div class="muted" id="setStatus">Changes are sent to the stick immediately. Calibration (zeroing) is still done on the stick's buttons.</div>
+</section>
+
+<!-- REPORT -->
+<section id="tab-report">
+  <div id="reportBox"><div class="card muted">No session yet. Go to Live, tap <b>Start session</b>, sharpen, then tap <b>Stop</b>.</div></div>
+  <h2>History</h2>
+  <div id="history"></div>
+</section>
+
+<!-- DEBUG -->
+<section id="tab-debug">
+  <div class="card"><pre id="log"></pre></div>
+</section>
+
+<nav>
+  <button data-tab="live" class="sel">Live</button>
+  <button data-tab="settings">Settings</button>
+  <button data-tab="report">Report</button>
+  <button data-tab="debug">Log</button>
+</nav>
+
+<script>
+"use strict";
+/* ===== Protocol (docs/companion-protocol.md, v1) ===== */
+const BASE = "-0b1e-4a6c-9d2e-6b6e69666521";
+const UUID = {
+  svc: "5347a000" + BASE, live: "5347a001" + BASE, settings: "5347a002" + BASE,
+  info: "5347a003" + BASE, powerlog: "5347a004" + BASE,
+};
+const STATES = ["BOOT","SET TARGET","SET TOLERANCE","ZERO CAL","ACTIVE","RE-ZERO","VERIFY","SUMMARY","HISTORY","FAULT","RESUME?","SLEEP"];
+const TOL_DEG = [2, 3, 5];
+const COLORS = {0:"var(--green)",1:"var(--blue)",2:"var(--red)",255:"var(--none)"};
+const COLOR_NAME = {0:"green",1:"low",2:"high",255:"none"};
+const PRESETS = [12,14,15,16,17,18,20,22,25,28];
+
+function parseLive(dv){
+  if (dv.byteLength < 16) return null;
+  const raw = dv.getInt16(2, true);
+  const p = {
+    ver: dv.getUint8(0), state: dv.getUint8(1),
+    angle: raw === -32768 ? null : raw / 100,
+    target: dv.getUint16(4, true) / 10, tol: dv.getUint8(6), color: dv.getUint8(7),
+    side: dv.getUint8(8), flags: dv.getUint8(9),
+    strokesA: dv.getUint16(10, true), strokesB: dv.getUint16(12, true),
+    onPct: dv.getUint8(14), battery: dv.getInt8(15),
+  };
+  // Forward-compatible: if a future firmware appends off-angle stroke counters (u16 A, u16 B at 16/18)
+  if (dv.byteLength >= 20){ p.offA = dv.getUint16(16, true); p.offB = dv.getUint16(18, true); }
+  return p;
+}
+function parseSettings(dv){
+  return { ver: dv.getUint8(0), tol: dv.getUint8(1), target: dv.getUint16(2, true) / 10,
+           flags: dv.getUint8(4), brightness: dv.getUint8(5) };
+}
+function buildSettings(s){
+  const b = new ArrayBuffer(8), dv = new DataView(b);
+  dv.setUint8(0, 1); dv.setUint8(1, s.tol);
+  dv.setUint16(2, Math.max(50, Math.min(450, Math.round(s.target * 10))), true);
+  dv.setUint8(4, s.flags & 7); dv.setUint8(5, s.brightness || 0);
+  return b;
+}
+
+/* ===== Session statistics (pure; time-weighted samples) ===== */
+function summarize(sess){
+  const S = sess.samples; // [t(ms), angle|null, color, side, state, strokesA, strokesB, target, tol]
+  const r = { duration:(sess.end - sess.start)/1000, active:0, inColor:{0:0,1:0,2:0}, side:{0:0,1:0},
+              strokesA:0, strokesB:0, offA:null, offB:null, errSum:0, errAbsSum:0, errSq:0, wN:0,
+              hist:new Array(21).fill(0), worstHigh:null, worstLow:null, target:null, tol:null, strokeLog:[] };
+  for (let i = 0; i < S.length; i++){
+    const s = S[i], next = S[i+1];
+    const dt = Math.min(((next ? next[0] : sess.end) - s[0]) / 1000, 0.5); // cap gaps
+    if (s[4] === 4 && s[1] !== null){
+      r.active += dt; r.inColor[s[2]] = (r.inColor[s[2]] || 0) + dt; r.side[s[3]] += dt;
+      const e = s[1] - s[7];
+      r.errSum += e*dt; r.errAbsSum += Math.abs(e)*dt; r.errSq += e*e*dt; r.wN += dt;
+      const bin = Math.max(0, Math.min(20, Math.round(e) + 10)); r.hist[bin] += dt;
+      if (r.worstHigh === null || e > r.worstHigh) r.worstHigh = e;
+      if (r.worstLow === null || e < r.worstLow) r.worstLow = e;
+      r.target = s[7]; r.tol = s[8];
+    }
+    if (i > 0){
+      const p = S[i-1];
+      const dA = s[5] - p[5], dB = s[6] - p[6];
+      if (dA > 0) r.strokeLog.push({t:(s[0]-sess.start)/1000, side:"A", n:dA, angle:s[1]});
+      if (dB > 0) r.strokeLog.push({t:(s[0]-sess.start)/1000, side:"B", n:dB, angle:s[1]});
+    }
+  }
+  if (S.length){
+    const f = S[0], l = S[S.length-1];
+    r.strokesA = Math.max(0, l[5] - f[5]); r.strokesB = Math.max(0, l[6] - f[6]);
+  }
+  if (sess.offStart && sess.offEnd){
+    r.offA = Math.max(0, sess.offEnd[0] - sess.offStart[0]); r.offB = Math.max(0, sess.offEnd[1] - sess.offStart[1]);
+  }
+  const w = r.wN || 1;
+  r.meanErr = r.errSum / w; r.meanAbsErr = r.errAbsSum / w;
+  r.stdev = Math.sqrt(Math.max(0, r.errSq / w - r.meanErr * r.meanErr));
+  r.pctGreen = r.active ? r.inColor[0] / r.active * 100 : 0;
+  r.pctLow = r.active ? r.inColor[1] / r.active * 100 : 0;
+  r.pctHigh = r.active ? r.inColor[2] / r.active * 100 : 0;
+  r.grade = r.active < 3 ? "–" : r.pctGreen >= 90 ? "A" : r.pctGreen >= 75 ? "B" : r.pctGreen >= 60 ? "C" : r.pctGreen >= 40 ? "D" : "F";
+  r.tip = !r.active ? "No time in ACTIVE state was recorded." :
+    r.pctLow > r.pctHigh * 1.5 && r.pctLow > 10 ? "You mostly drift LOW — raise the spine slightly." :
+    r.pctHigh > r.pctLow * 1.5 && r.pctHigh > 10 ? "You mostly drift HIGH — lower the spine slightly." :
+    r.stdev > 2 ? "Average is close, but the angle wobbles a lot. Slow down and lock your wrist." :
+    "Consistent and centred. Nice work.";
+  return r;
+}
+if (typeof module !== "undefined") module.exports = { parseLive, parseSettings, buildSettings, summarize };
+</script>
+
+<script>
+"use strict";
+if (typeof document !== "undefined") (function(){
+const $ = id => document.getElementById(id);
+const logEl = $("log");
+function log(...a){ const line = new Date().toLocaleTimeString() + "  " + a.join(" ");
+  logEl.textContent = (line + "\n" + logEl.textContent).slice(0, 8000); }
+
+/* tabs */
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.classList.toggle("sel", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("sel", s.id === "tab-" + b.dataset.tab));
+  if (b.dataset.tab === "report") renderHistory();
+});
+
+const hasBle = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+if (!hasBle) $("noBle").style.display = "block";
+
+/* ===== state ===== */
+let device = null, chr = {}, settings = null, last = null, demoTimer = null;
+let session = null;         // active recording
+let writeQ = Promise.resolve(), pendingWrite = null;
+
+/* ===== BLE ===== */
+$("btnConnect").onclick = async () => {
+  if (device && device.gatt && device.gatt.connected){ device.gatt.disconnect(); return; }
+  if (!hasBle){ alertBox("Bluetooth isn't available in this browser. On iPhone use the Bluefy app."); return; }
+  stopDemo();
+  try {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [UUID.svc] }, { namePrefix: "SharpGuide" }],
+      optionalServices: [UUID.svc],
+    });
+    device.addEventListener("gattserverdisconnected", onDisconnect);
+    await connectGatt();
+  } catch (e) { log("connect error:", e.message || e); setConn(false, e.message || String(e)); }
+};
+
+async function connectGatt(){
+  setConn(false, "Connecting…");
+  const server = await device.gatt.connect();
+  const svc = await server.getPrimaryService(UUID.svc);
+  chr.live = await svc.getCharacteristic(UUID.live);
+  chr.settings = await svc.getCharacteristic(UUID.settings);
+  try { chr.info = await svc.getCharacteristic(UUID.info); } catch(e){}
+  if (chr.info){
+    const txt = new TextDecoder().decode(await chr.info.readValue());
+    const kv = Object.fromEntries(txt.split(";").map(p => p.split("=")));
+    $("info").textContent = `Firmware ${kv.fw || "?"} · board ${kv.board || "?"} · protocol ${kv.proto || "?"}`;
+    log("INFO", txt);
+  }
+  onSettings(await chr.settings.readValue());
+  onLive(await chr.live.readValue());
+  chr.live.addEventListener("characteristicvaluechanged", e => onLive(e.target.value));
+  chr.settings.addEventListener("characteristicvaluechanged", e => onSettings(e.target.value));
+  await chr.live.startNotifications();
+  await chr.settings.startNotifications();
+  setConn(true);
+  log("connected", device.name || "");
+}
+function onDisconnect(){
+  setConn(false, "Disconnected");
+  log("disconnected");
+  if (session) $("recSub").textContent = "Connection lost — still recording, reconnect to continue.";
+}
+function setConn(on, msg){
+  $("connDot").classList.toggle("on", on);
+  $("devName").textContent = on ? (device ? device.name || "" : "Demo") : (msg || "");
+  $("btnConnect").textContent = on && device ? "Disconnect" : "Connect to stick";
+}
+function alertBox(m){ $("info").textContent = m; log(m); }
+
+/* ===== live ===== */
+function onLive(dv){
+  const p = parseLive(dv); if (!p) return;
+  last = p;
+  renderLive(p);
+  if (session) record(p);
+}
+function fmt(a, tenths){ return a === null ? "--" : (tenths ? a.toFixed(1) : Math.round(a).toString()); }
+function renderLive(p){
+  const tenths = !!(p.flags & 4);
+  $("tile").style.background = COLORS[p.color] || COLORS[255];
+  $("stateTxt").textContent = STATES[p.state] || ("STATE " + p.state);
+  $("angleTxt").textContent = p.angle === null ? "--°" : fmt(p.angle, true) + "°";
+  $("targetTxt").textContent = `Target ${p.target.toFixed(1)}° ±${TOL_DEG[p.tol] ?? "?"}°`;
+  $("hintTxt").textContent = p.color === 1 ? "▲ Raise spine" : p.color === 2 ? "▼ Lower spine" : p.color === 0 ? "✓ On angle" : "";
+  $("sA").textContent = p.strokesA; $("sB").textContent = p.strokesB;
+  $("onPct").textContent = p.onPct + "%";
+  $("sideTxt").textContent = p.side ? "B" : "A";
+  $("batTxt").textContent = (p.battery < 0 ? "?" : "▮".repeat(p.battery) + "▯".repeat(4 - p.battery)) + (p.flags & 8 ? "⚡" : "");
+  $("flagTxt").textContent = [(p.flags&1)?"🔔":"", (p.flags&2)?"S":"", tenths?".0":""].join(" ").trim() || "–";
+  drawGauge(p);
+}
+function drawGauge(p){
+  const g = $("gauge"), span = 10, W = 300;
+  const x = d => W/2 + d / span * (W/2);
+  const tol = TOL_DEG[p.tol] || 3;
+  let s = `<rect x="0" y="14" width="${W}" height="18" rx="9" fill="#2b333d"/>`;
+  s += `<rect x="${x(-tol)}" y="14" width="${x(tol)-x(-tol)}" height="18" fill="#22c55e55"/>`;
+  s += `<line x1="${W/2}" x2="${W/2}" y1="8" y2="38" stroke="#fff" stroke-width="1.5"/>`;
+  if (p.angle !== null){
+    const d = Math.max(-span, Math.min(span, p.angle - p.target));
+    s += `<circle cx="${x(d)}" cy="23" r="9" fill="#fff"/>`;
+  }
+  s += `<text x="4" y="46" fill="#8c96a3" font-size="10">−${span}°</text><text x="${W-26}" y="46" fill="#8c96a3" font-size="10">+${span}°</text>`;
+  g.innerHTML = s;
+}
+
+/* ===== settings ===== */
+PRESETS.forEach(v => { const c = document.createElement("button"); c.className = "chip"; c.textContent = v + "°";
+  c.dataset.v = v; c.onclick = () => change({ target: v }); $("presetChips").appendChild(c); });
+$("tgt").oninput = () => { $("tgtVal").textContent = (+$("tgt").value).toFixed(1); };
+$("tgt").onchange = () => change({ target: +$("tgt").value });
+$("tgtMinus").onclick = () => settings && change({ target: settings.target - 0.5 });
+$("tgtPlus").onclick = () => settings && change({ target: settings.target + 0.5 });
+document.querySelectorAll("#tolSeg button").forEach(b => b.onclick = () => change({ tol: +b.dataset.v }));
+$("br").oninput = () => { $("brVal").textContent = $("br").value; };
+$("br").onchange = () => change({ brightness: +$("br").value });
+const flagBox = [["fBuz",1],["fSteady",2],["fTenths",4]];
+flagBox.forEach(([id, bit]) => $(id).onchange = () => {
+  if (!settings) return; change({ flags: $(id).checked ? (settings.flags | bit) : (settings.flags & ~bit) });
+});
+
+function onSettings(dv){
+  settings = parseSettings(dv);
+  if (!settings.brightness) settings.brightness = +$("br").value;
+  renderSettings();
+  log("SETTINGS", JSON.stringify(settings));
+}
+function renderSettings(){
+  const s = settings; if (!s) return;
+  $("tgt").value = s.target; $("tgtVal").textContent = s.target.toFixed(1);
+  document.querySelectorAll(".chip").forEach(c => c.classList.toggle("sel", +c.dataset.v === s.target));
+  document.querySelectorAll("#tolSeg button").forEach(b => b.classList.toggle("sel", +b.dataset.v === s.tol));
+  flagBox.forEach(([id, bit]) => $(id).checked = !!(s.flags & bit));
+  if (s.brightness){ $("br").value = s.brightness; $("brVal").textContent = s.brightness; }
+}
+function change(delta){
+  if (!settings){ $("setStatus").textContent = "Connect first."; return; }
+  const next = Object.assign({}, settings, delta);
+  next.target = Math.max(5, Math.min(45, next.target));
+  settings = next; renderSettings();
+  if (demoTimer){ return; }
+  pendingWrite = next;
+  writeQ = writeQ.then(async () => {           // coalesce rapid taps into one write
+    if (!pendingWrite) return;
+    const s = pendingWrite; pendingWrite = null;
+    try {
+      const buf = buildSettings(s), c = chr.settings;
+      if (c.writeValueWithResponse) await c.writeValueWithResponse(buf); else await c.writeValue(buf);
+      $("setStatus").textContent = "Saved to stick ✓"; log("wrote settings", JSON.stringify(s));
+    } catch (e){ $("setStatus").textContent = "Write failed: " + e.message; log("write error", e.message); }
+  });
+}
+
+/* ===== recording ===== */
+$("btnRec").onclick = () => session ? stopSession() : startSession();
+function startSession(){
+  if (!last){ $("recSub").textContent = "Connect (or start Demo) first."; return; }
+  session = { start: Date.now(), end: null, samples: [], board: $("info").textContent,
+              offStart: last.offA !== undefined ? [last.offA, last.offB] : null, offEnd: null };
+  record(last);
+  $("btnRec").textContent = "Stop"; $("btnRec").className = "danger";
+  tickRec();
+}
+let recTimer = null;
+function tickRec(){
+  clearTimeout(recTimer); if (!session) return;
+  const secs = Math.round((Date.now() - session.start) / 1000);
+  $("recState").innerHTML = `<span class="rec">● REC</span> ${Math.floor(secs/60)}:${String(secs%60).padStart(2,"0")}`;
+  if (device && device.gatt && device.gatt.connected || demoTimer) $("recSub").textContent = `${session.samples.length} samples`;
+  recTimer = setTimeout(tickRec, 1000);
+}
+function record(p){
+  session.samples.push([Date.now(), p.angle, p.color, p.side, p.state, p.strokesA, p.strokesB, p.target, p.tol]);
+  if (p.offA !== undefined) session.offEnd = [p.offA, p.offB];
+}
+function stopSession(){
+  session.end = Date.now();
+  const rep = summarize(session);
+  const saved = { id: session.start, date: new Date(session.start).toISOString(), report: rep, samples: session.samples, end: session.end };
+  saveHistory(saved);
+  session = null; clearTimeout(recTimer);
+  $("btnRec").textContent = "Start session"; $("btnRec").className = "primary";
+  $("recState").textContent = "Not recording"; $("recSub").textContent = "Report saved — see the Report tab.";
+  renderReport(saved);
+  document.querySelector('nav button[data-tab="report"]').click();
+}
+
+/* ===== report ===== */
+const f1 = x => { const v = Math.abs(x) < 0.05 ? 0 : x; return (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1); };
+function mmss(s){ s = Math.round(s); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; }
+function renderReport(saved){
+  const r = saved.report, total = r.strokesA + r.strokesB;
+  const off = r.offA !== null ? r.offA + r.offB : null;
+  const maxH = Math.max(...r.hist, 0.0001);
+  const tolDeg = TOL_DEG[r.tol] ?? 3;
+  let strokeLine;
+  if (off !== null){
+    const all = total + off;
+    strokeLine = `<b>${all}</b> passes — <b style="color:var(--green)">${total} good</b>, <b style="color:var(--red)">${off} off-angle</b> (${all ? Math.round(total/all*100) : 0}% good)`;
+  } else {
+    strokeLine = `<b>${total}</b> on-angle passes (A ${r.strokesA} · B ${r.strokesB})`;
+  }
+  $("reportBox").innerHTML = `
+  <div class="card">
+    <div class="row"><div class="grow">
+      <div class="muted">${new Date(saved.id).toLocaleString()}</div>
+      <div style="font-size:17px;margin-top:4px">${strokeLine}</div>
+      <div class="muted">Target ${r.target ?? "–"}° ±${tolDeg}° · ${mmss(r.duration)} total · ${mmss(r.active)} sharpening</div>
+    </div><div class="grade">${r.grade}</div></div>
+    <div class="bar">
+      <div style="width:${r.pctGreen}%;background:var(--green)"></div>
+      <div style="width:${r.pctLow}%;background:var(--blue)"></div>
+      <div style="width:${r.pctHigh}%;background:var(--red)"></div>
+    </div>
+    <div class="row muted"><span style="color:var(--green)">■ on ${r.pctGreen.toFixed(0)}%</span>
+      <span style="color:var(--blue)">■ low ${r.pctLow.toFixed(0)}%</span>
+      <span style="color:var(--red)">■ high ${r.pctHigh.toFixed(0)}%</span></div>
+    <p style="margin:12px 0 0">💡 ${r.tip}</p>
+  </div>
+  <div class="card">
+    <table>
+      <tr><td>Average error</td><td class="n">${f1(r.meanErr)}°</td></tr>
+      <tr><td>Average distance from target</td><td class="n">${r.meanAbsErr.toFixed(1)}°</td></tr>
+      <tr><td>Wobble (std dev)</td><td class="n">${r.stdev.toFixed(1)}°</td></tr>
+      <tr><td>Furthest high / low</td><td class="n">${r.worstHigh === null ? "–" : f1(r.worstHigh)}° / ${r.worstLow === null ? "–" : f1(r.worstLow)}°</td></tr>
+      <tr><td>Time on side A / B</td><td class="n">${mmss(r.side[0])} / ${mmss(r.side[1])}</td></tr>
+      <tr><td>Strokes A / B</td><td class="n">${r.strokesA} / ${r.strokesB}${r.offA !== null ? ` (off: ${r.offA} / ${r.offB})` : ""}</td></tr>
+    </table>
+    <h2>Angle error distribution (−10° … +10°)</h2>
+    <div class="hist">${r.hist.map((v,i) => { const e = i - 10;
+      const col = Math.abs(e) <= tolDeg ? "var(--green)" : e < 0 ? "var(--blue)" : "var(--red)";
+      return `<div title="${e}°" style="height:${v/maxH*100}%;background:${col}"></div>`; }).join("")}</div>
+    <div class="row" style="margin-top:12px">
+      <button class="grow" onclick="SG.exportCsv(${saved.id})">Export CSV</button>
+      <button class="grow" onclick="SG.exportJson(${saved.id})">Export JSON</button>
+    </div>
+  </div>`;
+}
+
+/* ===== history (localStorage, best effort) ===== */
+const KEY = "sharpguide.sessions.v1";
+function loadHistory(){ try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e){ return memHistory; } }
+let memHistory = [];
+function saveHistory(item){
+  const h = loadHistory(); h.unshift(item); while (h.length > 30) h.pop();
+  memHistory = h;
+  try { localStorage.setItem(KEY, JSON.stringify(h)); }
+  catch(e){ // too big: drop raw samples from older sessions and retry
+    h.forEach((x,i) => { if (i > 2) x.samples = []; });
+    try { localStorage.setItem(KEY, JSON.stringify(h)); } catch(e2){ log("history not saved:", e2.message); }
+  }
+}
+function renderHistory(){
+  const h = loadHistory();
+  $("history").innerHTML = h.length ? `<div class="card"><table>
+    <tr><th>Date</th><th class="n">Passes</th><th class="n">On</th><th class="n">Grade</th></tr>
+    ${h.map(x => `<tr onclick="SG.show(${x.id})"><td>${new Date(x.id).toLocaleDateString()} ${new Date(x.id).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</td>
+      <td class="n">${x.report.strokesA + x.report.strokesB}</td><td class="n">${x.report.pctGreen.toFixed(0)}%</td>
+      <td class="n">${x.report.grade}</td></tr>`).join("")}</table>
+    <button class="danger" style="margin-top:10px" onclick="SG.clear()">Clear history</button></div>`
+    : `<div class="muted">No saved sessions.</div>`;
+}
+function download(name, text, type){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+window.SG = {
+  show(id){ const x = loadHistory().find(s => s.id === id); if (x) renderReport(x); window.scrollTo(0,0); },
+  clear(){ if (!confirm("Delete all saved sessions?")) return; try { localStorage.removeItem(KEY); } catch(e){} memHistory = []; renderHistory(); },
+  exportCsv(id){
+    const x = loadHistory().find(s => s.id === id); if (!x) return;
+    const rows = ["t_s,angle,color,side,state,strokesA,strokesB,target,tolerance"].concat(
+      x.samples.map(s => [((s[0]-x.id)/1000).toFixed(2), s[1] ?? "", COLOR_NAME[s[2]], s[3] ? "B" : "A", STATES[s[4]], s[5], s[6], s[7], TOL_DEG[s[8]]].join(",")));
+    download(`sharpguide-${x.date.slice(0,16).replace(/[:T]/g,"-")}.csv`, rows.join("\n"), "text/csv");
+  },
+  exportJson(id){
+    const x = loadHistory().find(s => s.id === id); if (!x) return;
+    download(`sharpguide-${x.date.slice(0,16).replace(/[:T]/g,"-")}.json`, JSON.stringify(x, null, 1), "application/json");
+  },
+};
+
+/* ===== demo mode (fake stick, same decoder path) ===== */
+$("btnDemo").onclick = () => demoTimer ? stopDemo() : startDemo();
+function startDemo(){
+  if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
+  settings = { ver:1, tol:1, target:20, flags:1, brightness:80 }; renderSettings();
+  let t = 0, a = 0, b = 0, phase = 0, onT = 0, allT = 0;
+  demoTimer = setInterval(() => {
+    t += 0.1; phase += 0.1;
+    const side = Math.floor(t / 20) % 2;
+    const angle = settings.target + 2.6 * Math.sin(t * 0.7) + 1.2 * Math.sin(t * 2.9) + (Math.random() - .5);
+    const d = angle - settings.target, tol = TOL_DEG[settings.tol];
+    const color = Math.abs(d) <= tol ? 0 : d < 0 ? 1 : 2;
+    allT++; if (color === 0) onT++;
+    if (phase > 1.1){ phase = 0; if (color === 0){ side ? b++ : a++; } }
+    const buf = new ArrayBuffer(16), dv = new DataView(buf);
+    dv.setUint8(0,1); dv.setUint8(1,4); dv.setInt16(2, Math.round(angle*100), true);
+    dv.setUint16(4, Math.round(settings.target*10), true); dv.setUint8(6, settings.tol); dv.setUint8(7, color);
+    dv.setUint8(8, side); dv.setUint8(9, settings.flags); dv.setUint16(10, a, true); dv.setUint16(12, b, true);
+    dv.setUint8(14, Math.round(onT/allT*100)); dv.setInt8(15, 3);
+    onLive(dv);
+  }, 100);
+  $("btnDemo").textContent = "Stop demo"; setConn(true); $("devName").textContent = "Demo";
+  $("info").textContent = "Demo mode — simulated stick";
+}
+function stopDemo(){
+  if (!demoTimer) return; clearInterval(demoTimer); demoTimer = null;
+  $("btnDemo").textContent = "Demo"; setConn(false, "");
+}
+drawGauge({ angle:null, target:0, tol:1 });
+})();
+</script>
+</body>
+</html>
