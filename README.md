@@ -121,6 +121,7 @@ Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
      - **One connection at a time:** stop advertising once a phone is connected, so nobody else can connect mid-session (a one-line change).
      - **"Allow updates" switch** in the stick's own menu, off by default.
      - Optionally, a stick-side switch to block settings changes from phones entirely.
-3. **Reconnect automatically** after the phone locks or Bluefy goes to the background.
-4. **Stick nicknames**, to tell several sticks apart.
-5. Optional: **sign-in and synced history** across devices (needs an online database).
+3. **Bilingual page (English / Hebrew):** language switcher; translate all text (live view, settings, reports, connection messages); right-to-left layout for Hebrew; remember the choice, defaulting to the phone's language.
+4. **Reconnect automatically** after the phone locks or Bluefy goes to the background.
+5. **Stick nicknames**, to tell several sticks apart.
+6. Optional: **sign-in and synced history** across devices (needs an online database).
