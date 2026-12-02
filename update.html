@@ -55,6 +55,13 @@
   .sw input:checked + i:before{transform:translateX(20px)}
   select{font:inherit;background:#2b333d;color:var(--text);border:0;border-radius:8px;padding:8px}
   input[type=file]{font-size:14px;color:var(--dim);max-width:100%}
+  input[type=url]{font:inherit;font-size:14px;width:100%;background:#2b333d;color:var(--text);border:0;border-radius:8px;padding:10px}
+  .seg{display:flex;background:#2b333d;border-radius:10px;padding:3px;margin-bottom:10px}
+  .seg button{flex:1;background:transparent;padding:9px 4px;font-size:14px}
+  .seg button.sel{background:var(--accent);color:#1a1300}
+  .ghfile{display:flex;width:100%;text-align:left;margin-top:6px;gap:8px;align-items:center;font-weight:500;font-size:14px}
+  .ghfile .sz{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap}
+  .ghfile.match{border:1px solid var(--accent)}
   #stickSim{display:none;background:#000;border:2px solid #444;border-radius:14px;padding:12px;text-align:center;margin-top:10px}
   #stickSim .scr{font:700 15px ui-monospace,Menlo,monospace;color:#fff;min-height:44px;white-space:pre-line}
   pre{white-space:pre-wrap;font-size:12px;color:var(--dim);max-height:360px;overflow:auto}
@@ -120,7 +127,17 @@
 <!-- 2. FILE -->
 <h2>2 · Choose the firmware file</h2>
 <div class="card">
-  <input type="file" id="file">
+  <div class="seg" id="srcSeg"><button data-src="phone" class="sel">From this phone</button><button data-src="github">From GitHub</button></div>
+  <div id="srcPhone"><input type="file" id="file"></div>
+  <div id="srcGithub" style="display:none">
+    <div class="row"><span class="grow muted">Files in the <code>firmware</code> folder of <a id="ghRepoLink" target="_blank"></a></span>
+      <button id="btnGhList" style="padding:8px 12px;font-size:14px">Refresh</button></div>
+    <div id="ghList"></div>
+    <label class="muted" for="ghUrl" style="display:block;margin-top:12px">Or paste a link to a .bin anywhere on GitHub (a file page, a raw link, or a Release download):</label>
+    <input type="url" id="ghUrl" placeholder="https://github.com/you/repo/blob/main/firmware.bin" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:6px">
+    <button id="btnGhUrl" style="width:100%;margin-top:8px">Download from link</button>
+    <div class="muted" id="ghStatus" style="margin-top:8px"></div>
+  </div>
   <div class="row" id="demoFileRow" style="display:none;margin-top:8px">
     <button class="grow" id="btnDemoFile">Use a made-up demo firmware file</button>
   </div>
@@ -135,6 +152,8 @@
   <ul class="checks" id="pre"></ul>
   <div class="toggle" id="phoneBattRow" style="display:none"><span>My phone is above 30% battery or plugged in<br><span class="muted">This browser can't read the phone's battery, so please check.</span></span>
     <label class="sw"><input type="checkbox" id="phoneOk"><i></i></label></div>
+  <div class="toggle" id="sameRow" style="display:none"><span>Reinstall the same version anyway<br><span class="muted" id="sameTxt">The stick already runs this version.</span></span>
+    <label class="sw"><input type="checkbox" id="sameOk"><i></i></label></div>
   <div class="muted" style="margin-top:8px">Keep the stick next to the phone and keep this page open. The screen stays on during the update. Don't lock the phone or switch apps: the connection drops if you do (that's safe, but you'd have to start again).</div>
   <button class="primary" id="btnStart" style="width:100%;margin-top:12px" disabled>Install firmware</button>
   <div class="muted" id="startWhy" style="margin-top:6px"></div>
@@ -277,7 +296,7 @@ function hex8(n){ return ("00000000" + (n >>> 0).toString(16)).slice(-8); }
 /* Check a picked file against the stick. stick = { board, fw } or null if not connected.
    Returns { image, board, version, crc, checks:[{lvl:"ok"|"warn"|"bad", t, d}], blocked, shaEnd } */
 function prepare(raw, stick){
-  var checks = [], res = { image: null, board: null, version: null, crc: null, checks: checks, blocked: false, shaEnd: 0, merged: false };
+  var checks = [], res = { image: null, board: null, version: null, crc: null, checks: checks, blocked: false, shaEnd: 0, merged: false, sameVersion: false };
   function add(lvl, t, d){ checks.push({ lvl: lvl, t: t, d: d || "" }); if (lvl === "bad") res.blocked = true; }
   if (raw.length < OTA.MIN_SIZE){ add("bad", "File size " + fmtKB(raw.length) + ": too small", "SharpGuide builds are about 500–600 KB. This can't be a firmware file (or the download was cut off)."); return res; }
   if (raw.length > OTA.MAX_SIZE){ add("bad", "File size " + fmtKB(raw.length) + ": too big", "That's bigger than the stick's whole memory. Wrong file?"); return res; }
@@ -327,7 +346,8 @@ function prepare(raw, stick){
   else {
     var c = cmpVer(res.version, stick.fw);
     if (c > 0) add("ok", "Version " + stick.fw + " → " + res.version, "Newer than what the stick runs now.");
-    else if (c === 0) add("warn", "Same version as the stick (" + res.version + ")", "This reinstalls the version it already has.");
+    else if (c === 0 && res.version === stick.fw){ res.sameVersion = true; add("warn", "Same version as the stick (" + res.version + ")", "Won't update, because the stick already runs this version. To reinstall it anyway, turn on the override in step 3."); }
+    else if (c === 0) add("warn", "Version " + stick.fw + " → " + res.version, "Same version number, different build label.");
     else add("warn", "Older version: " + stick.fw + " → " + res.version, "This goes back to an older firmware. Fine if that's what you want.");
   }
   res.crc = crc32(img);
@@ -356,10 +376,42 @@ function statusText(cmd, st){
   return "The stick answered with error code " + st + ".";
 }
 
-core.fw = { OTA: OTA, BOARD_NAME: BOARD_NAME, crc32: crc32, findTags: findTags, parseImage: parseImage, prepare: prepare,
+/* Turn a GitHub link into something a web page may download.
+   Returns { kind:"url", url } (raw.githubusercontent.com / *.github.io allow cross-site downloads),
+   { kind:"release", owner, repo, tag, name } for Release assets (go through api.github.com), or { kind:"bad" }. */
+function githubSource(link){
+  var u = String(link || "").trim(), m;
+  if (!/^https?:\/\//i.test(u)) u = "https://" + u;
+  u = u.replace(/[?#].*$/, "");
+  if ((m = u.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/(?:blob|raw)\/(.+)$/i)))
+    return { kind: "url", url: "https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + m[3] };
+  if ((m = u.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/releases\/download\/([^\/]+)\/([^\/]+)$/i)))
+    return { kind: "release", owner: m[1], repo: m[2], tag: decodeURIComponent(m[3]), name: decodeURIComponent(m[4]) };
+  if (/^https:\/\/raw\.githubusercontent\.com\/[^\/]+\/[^\/]+\/.+/i.test(u)) return { kind: "url", url: u };
+  if (/^https:\/\/[a-z0-9-]+\.github\.io\/.+/i.test(u)) return { kind: "url", url: u };
+  return { kind: "bad" };
+}
+/* Which repo is this page served from? (menachemshapiro.github.io/sharpguide-web/ -> menachemshapiro/sharpguide-web) */
+function pagesRepo(href, fallback){
+  var m = String(href || "").match(/^https:\/\/([a-z0-9-]+)\.github\.io\/([^\/?#]+)/i);
+  return m ? { owner: m[1], repo: m[2] } : fallback;
+}
+/* Does a file name look like it's for this board? Whole token, so "plus" never matches "plus2". */
+function nameMatchesBoard(name, board){
+  if (!board) return false;
+  return new RegExp("(^|[^a-z0-9])" + board.toLowerCase() + "($|[^a-z0-9])").test(String(name).toLowerCase().replace(/\.bin$/, ""));
+}
+
+/* Version written in a file name, e.g. "sharpening-guide-s3-v1.2.1.bin" -> "1.2.1" (the "3" of "s3" is not a version) */
+function nameVersion(name){
+  var m = String(name).match(/(?:^|[^a-z0-9])v?(\d+\.\d+(?:\.\d+)?)/i);
+  return m ? m[1] : "0";
+}
+
+core.fw = { OTA: OTA, nameVersion: nameVersion, githubSource: githubSource, pagesRepo: pagesRepo, nameMatchesBoard: nameMatchesBoard, BOARD_NAME: BOARD_NAME, crc32: crc32, findTags: findTags, parseImage: parseImage, prepare: prepare,
             cmpVer: cmpVer, parseInfo: parseInfo, fmtKB: fmtKB, hex8: hex8,
             beginCmd: beginCmd, endCmd: endCmd, abortCmd: abortCmd, statusText: statusText };
-core.UPDATE_PAGE_VERSION = "0.6.0";
+core.UPDATE_PAGE_VERSION = "0.6.1";
 if (typeof module !== "undefined" && module.exports) module.exports = core;
 if (typeof window !== "undefined") window.SharpGuideCore = core;
 })();
@@ -491,6 +543,7 @@ if (navigator.getBattery){
   }, e => { log("getBattery failed:", e.message); refresh(); });
 } else log("phone battery: not readable in this browser (ask the user)");
 $("phoneOk").onchange = refresh;
+$("sameOk").onchange = () => { log("same-version override:", $("sameOk").checked ? "ON" : "off"); refresh(); };
 
 /* ===== real BLE link ===== */
 function makeBleLink(device){
@@ -702,6 +755,7 @@ async function openLink(L, name){
   stick.board = info.board ? info.board.toUpperCase() : null; stick.fw = info.fw || null; stick.proto = info.proto || null;
   setConn(true);
   log("connected:", name, JSON.stringify(info));
+  renderGhList();
   reprep();
   return info;
 }
@@ -746,7 +800,7 @@ function stopDemo(){
 /* ===== file ===== */
 $("file").onchange = () => {
   const f = $("file").files[0]; if (!f) return;
-  fileName = f.name;
+  fileName = f.name; fileFrom = "this phone";
   log("file picked:", f.name, f.size + " bytes", f.type || "(no type)");
   const r = new FileReader();
   r.onload = () => { fileBytes = new Uint8Array(r.result); reprep(); };
@@ -755,13 +809,148 @@ $("file").onchange = () => {
 };
 $("btnDemoFile").onclick = async () => {
   fileBytes = await makeDemoImage(demo && stick && stick.board ? stick.board : "S3");
-  fileName = "demo-firmware-" + (stick && stick.board || "S3").toLowerCase() + "-v1.2.1-demo.bin";
+  fileName = "demo-firmware-" + (stick && stick.board || "S3").toLowerCase() + "-v1.2.1-demo.bin"; fileFrom = "made up for Demo";
   log("demo file made:", fileBytes.length, "bytes");
   reprep();
 };
+/* ===== source: phone or GitHub ===== */
+document.querySelectorAll("#srcSeg button").forEach(b => b.onclick = () => {
+  if (busy) return;
+  document.querySelectorAll("#srcSeg button").forEach(x => x.classList.toggle("sel", x === b));
+  const gh = b.dataset.src === "github";
+  $("srcPhone").style.display = gh ? "none" : "block";
+  $("srcGithub").style.display = gh ? "block" : "none";
+  try { localStorage.setItem("sharpguide.fwsrc", b.dataset.src); } catch(e){}
+  if (gh && !ghListed) listGithub();
+});
+const GH = FW.pagesRepo(location.href, { owner: "menachemshapiro", repo: "sharpguide-web" });
+const GH_DIR = "firmware";
+$("ghRepoLink").textContent = GH.owner + "/" + GH.repo;
+$("ghRepoLink").href = "https://github.com/" + GH.owner + "/" + GH.repo + "/tree/main/" + GH_DIR;
+try { const u = localStorage.getItem("sharpguide.fwurl"); if (u) $("ghUrl").value = u; } catch(e){}
+let ghListed = false, ghFiles = [];
+function ghStatus(t){ $("ghStatus").textContent = t; if (t) log("github:", t); }
+
+async function listGithub(){
+  ghListed = true;
+  const api = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + GH_DIR;
+  $("ghList").innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">Loading…</div>";
+  log("github: GET", api);
+  try {
+    const r = await fetch(api, { cache: "no-store" });
+    log("github: list HTTP", r.status);
+    if (r.status === 404){ $("ghList").innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">No <code>firmware</code> folder in the repo yet. Upload a .bin there on GitHub (Add file → Upload files).</div>"; return; }
+    if (r.status === 403){ throw new Error("GitHub's limit for anonymous requests was reached (60 per hour). Try again later, or paste a link below."); }
+    if (!r.ok) throw new Error("GitHub answered HTTP " + r.status);
+    const items = await r.json();
+    ghFiles = items.filter(x => x.type === "file" && /\.bin$/i.test(x.name))
+      .sort((a, b) => FW.cmpVer(FW.nameVersion(b.name), FW.nameVersion(a.name)) || (a.name < b.name ? -1 : 1));
+    log("github: found", ghFiles.length, ".bin files:", ghFiles.map(x => x.name).join(", "));
+    renderGhList();
+  } catch(e){
+    log("github: list failed:", e.name, e.message);
+    $("ghList").innerHTML = "";
+    ghStatus("Couldn't list the folder: " + e.message);
+  }
+}
+function renderGhList(){
+  const el = $("ghList");
+  if (!ghListed) return;
+  if (!ghFiles.length){ el.innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">No .bin files in the folder yet.</div>"; return; }
+  const board = stick && stick.board;
+  el.innerHTML = "";
+  const mine = ghFiles.filter(f => FW.nameMatchesBoard(f.name, board)), rest = ghFiles.filter(f => !FW.nameMatchesBoard(f.name, board));
+  mine.concat(rest).forEach(f => {
+    const b = document.createElement("button");
+    const match = FW.nameMatchesBoard(f.name, board);
+    b.className = "ghfile" + (match ? " match" : "");
+    b.innerHTML = "<span>⬇︎ " + esc(f.name) + (match ? " <span class=\"muted\">· your board</span>" : "") + "</span><span class=\"sz\">" + FW.fmtKB(f.size) + "</span>";
+    b.onclick = () => downloadGhFile(f);
+    el.appendChild(b);
+  });
+}
+$("btnGhList").onclick = () => { if (!busy) listGithub(); };
+
+/* Git's own checksum of a file (SHA-1 of "blob <size>\0" + bytes), to prove the download is the file GitHub lists */
+async function gitBlobSha(bytes){
+  if (!(window.crypto && crypto.subtle)) return null;
+  const head = new TextEncoder().encode("blob " + bytes.length + "\0");
+  const all = new Uint8Array(head.length + bytes.length); all.set(head, 0); all.set(bytes, head.length);
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-1", all));
+  return Array.prototype.map.call(h, x => ("0" + x.toString(16)).slice(-2)).join("");
+}
+async function fetchBytes(url, opts){
+  log("github: GET", url);
+  const r = await fetch(url, opts || { cache: "no-store" });
+  log("github: HTTP", r.status, r.headers.get("content-length") ? r.headers.get("content-length") + " bytes" : "");
+  if (!r.ok) throw new Error("HTTP " + r.status + (r.status === 404 ? " (file not found)" : ""));
+  return new Uint8Array(await r.arrayBuffer());
+}
+async function downloadGhFile(f){
+  if (busy) return;
+  ghStatus("Downloading " + f.name + "…");
+  let bytes = null, lastErr = null;
+  // 1) raw.githubusercontent.com (allows downloads from web pages); 2) this site's own copy on GitHub Pages
+  const urls = [f.download_url];
+  if (location.hostname.toLowerCase() === GH.owner.toLowerCase() + ".github.io") urls.push(GH_DIR + "/" + encodeURIComponent(f.name));
+  for (let i = 0; i < urls.length && !bytes; i++){
+    try { bytes = await fetchBytes(urls[i]); } catch(e){ lastErr = e; log("github: download failed:", e.name, e.message); }
+  }
+  if (!bytes){ ghStatus("Download failed: " + (lastErr && lastErr.message) + ". Check your internet connection and try again."); return; }
+  const sha = await gitBlobSha(bytes);
+  if (sha && f.sha && sha !== f.sha){
+    log("github: git checksum MISMATCH", sha, "expected", f.sha);
+    ghStatus("The download doesn't match the file on GitHub (it may have just changed, or the download was damaged). Tap Refresh and try again.");
+    return;
+  }
+  log("github: git checksum", sha ? (sha === f.sha ? "matches GitHub" : "not compared") : "skipped (no crypto.subtle)");
+  useDownloaded(bytes, f.name, "GitHub · " + GH.owner + "/" + GH.repo + "/" + GH_DIR + (sha === f.sha ? " · download matches GitHub ✓" : ""));
+}
+$("btnGhUrl").onclick = async () => {
+  if (busy) return;
+  const link = $("ghUrl").value.trim();
+  const src = FW.githubSource(link);
+  log("github: link", link, "->", JSON.stringify(src));
+  if (src.kind === "bad"){ ghStatus("That doesn't look like a GitHub link to a file. Open the .bin on GitHub and copy the address from the browser."); return; }
+  try { localStorage.setItem("sharpguide.fwurl", link); } catch(e){}
+  const name = decodeURIComponent((src.kind === "release" ? src.name : src.url.split("/").pop()) || "firmware.bin");
+  ghStatus("Downloading " + name + "…");
+  try {
+    let bytes;
+    if (src.kind === "url") bytes = await fetchBytes(src.url);
+    else {
+      // Release assets: github.com's own download link can't be read by a web page, so go through the API.
+      const rel = await fetch("https://api.github.com/repos/" + src.owner + "/" + src.repo + "/releases/tags/" + encodeURIComponent(src.tag));
+      log("github: release HTTP", rel.status);
+      if (!rel.ok) throw new Error(rel.status === 404 ? "release \"" + src.tag + "\" not found (is the repo public?)" : "GitHub answered HTTP " + rel.status);
+      const asset = ((await rel.json()).assets || []).filter(a => a.name === src.name)[0];
+      if (!asset) throw new Error("the release has no file named " + src.name);
+      try { bytes = await fetchBytes(asset.url, { headers: { Accept: "application/octet-stream" } }); }
+      catch(e){ throw new Error("this browser wasn't allowed to download from a GitHub Release (" + e.message + "). Put the .bin in a folder of the repo instead and paste that file's link"); }
+      if (bytes.length !== asset.size) throw new Error("got " + bytes.length + " bytes, expected " + asset.size);
+    }
+    useDownloaded(bytes, name, "GitHub · " + link);
+  } catch(e){
+    log("github: link download failed:", e.name, e.message);
+    ghStatus("Download failed: " + (e.name === "TypeError" ? "the browser blocked or lost the download (" + e.message + ")" : e.message) + ".");
+  }
+};
+function useDownloaded(bytes, name, from){
+  fileBytes = bytes; fileName = name; fileFrom = from;
+  $("file").value = "";
+  ghStatus("Downloaded " + name + " (" + FW.fmtKB(bytes.length) + "). See the checks below.");
+  log("file from GitHub:", name, bytes.length + " bytes", from);
+  reprep();
+}
+let fileFrom = "";
+try { if (localStorage.getItem("sharpguide.fwsrc") === "github") setTimeout(() => document.querySelector("#srcSeg button[data-src=github]").click(), 0); } catch(e){}
+
 let shaState = { key: null, ok: null };
+let lastPrepKey = "";
 function reprep(){
   if (!fileBytes){ refresh(); return; }
+  const pk = fileName + ":" + fileBytes.length;
+  if (pk !== lastPrepKey){ lastPrepKey = pk; $("sameOk").checked = false; }
   prep = FW.prepare(fileBytes, stick && stick.board ? { board: stick.board, fw: stick.fw } : null);
   log("file check:", prep.checks.map(c => c.lvl + ":" + c.t).join(" | "));
   if (prep.image && prep.shaEnd){
@@ -786,7 +975,7 @@ function li(lvl, t, d){
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]); }
 function renderChecks(){
-  $("fileName").textContent = fileName ? "📄 " + fileName : "";
+  $("fileName").innerHTML = fileName ? "📄 " + esc(fileName) + (fileFrom ? "<br><span class=\"muted\" style=\"font-weight:400\">from " + esc(fileFrom) + "</span>" : "") : "";
   if (!prep){ $("checks").innerHTML = ""; return; }
   let h = prep.checks.map(c => li(c.lvl, c.t, c.d)).join("");
   if (prep.image && prep.shaEnd){
@@ -819,6 +1008,13 @@ function preflight(){
     $("phoneBattRow").style.display = "flex";
     if (!$("phoneOk").checked) why.push("confirm the phone battery");
   }
+  const same = !!(prep && prep.image && prep.sameVersion);
+  $("sameRow").style.display = same ? "flex" : "none";
+  if (same){
+    $("sameTxt").textContent = "The stick already runs " + prep.version + ", so the page won't update it unless you turn this on.";
+    if (!$("sameOk").checked){ items.push(["bad", "Won't update: same version (" + prep.version + ")", "The stick already runs this version. Turn on the override below to reinstall it."]); why.push("pick a different version, or turn on the reinstall override"); }
+    else items.push(["warn", "Reinstalling the same version (" + prep.version + ")", "Override is on."]);
+  }
   if (!prep || !prep.image) why.push("choose a firmware file");
   else if (prep.blocked) why.push("the file failed a check");
   else if (shaState.ok === false) why.push("the file is corrupted");
@@ -832,6 +1028,8 @@ function refresh(){
   $("btnStart").disabled = busy || p.why.length > 0;
   $("startWhy").textContent = busy ? "" : p.why.length ? "To start: " + p.why.join(", ") + "." : "Ready. You'll need to press button A on the stick within 20 seconds.";
   $("btnConnect").disabled = busy; $("btnAll").disabled = busy; $("btnDemo").disabled = busy; $("file").disabled = busy;
+  $("btnGhUrl").disabled = busy; $("btnGhList").disabled = busy;
+  document.querySelectorAll(".ghfile").forEach(b => { b.disabled = busy; });
 }
 
 /* ===== the update itself ===== */
@@ -908,7 +1106,7 @@ async function startUpdate(){
   const ctx = { stage: "before", lost: false, oldFw: stick.fw, newFw: prep.version, board: stick.board, demo: demo };
   runner = { lost: () => { ctx.lost = true; if (replyWaiter) replyWaiter(); }, isLost: () => ctx.lost };
   lastRun = ctx;
-  log("=== UPDATE START ===", "file=" + fileName, "size=" + size, "crc32=" + FW.hex8(crc), "board=" + stick.board, "stick fw=" + stick.fw, "file fw=" + prep.version, "chunk=" + OTA.CHUNK, "writes=" + link.writeKind);
+  log("=== UPDATE START ===", "file=" + fileName, "from=" + fileFrom, "size=" + size, "crc32=" + FW.hex8(crc), "board=" + stick.board, "stick fw=" + stick.fw, "file fw=" + prep.version, "chunk=" + OTA.CHUNK, "writes=" + link.writeKind);
   setTimeout(() => $("progCard").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   let outcome;
   try { outcome = await runUpdate(img, crc, size, ctx, verbose); }

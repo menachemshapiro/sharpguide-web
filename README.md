@@ -61,7 +61,9 @@ The stick confirms each change. Zeroing and calibration are still done with the 
 
 ### Firmware update (separate page: `update.html`)
 - Settings tab → **Update firmware…** opens the update page (the main page disconnects first; pick the stick again on the update page).
-- **Pick a .bin** from the phone: `firmware.bin`, or the full USB-installer file `sharpening-guide-<board>-v<version>.bin` (the page sends only the app part, from offset 0x10000).
+- **Pick a .bin** from the phone, **or from GitHub**: `firmware.bin`, or the full USB-installer file `sharpening-guide-<board>-v<version>.bin` (the page sends only the app part, from offset 0x10000).
+- **From GitHub:** lists every `.bin` in this repo's [`firmware/`](firmware/) folder (your stick's board first, newest version first); tap one to download it. Upload new builds there on github.com (Add file → Upload files). The download is checked against GitHub's own checksum for the file. You can also paste a link to a `.bin` anywhere on GitHub: a file page, a raw link, or a Release download. The page remembers your last choice.
+- **Same version:** if the file is the version the stick already runs, the page won't install it unless you turn on **Reinstall the same version anyway** (switches off again when you pick another file). Older versions are allowed, with a warning.
 - **Checks before sending:** file size; that it's an ESP32 firmware image; the image's own checksum and SHA-256 (catches cut-off or corrupted downloads); the chip (ESP32-S3 for the StickS3, ESP32 for the Plus/Plus2); the `SG-BOARD:` tag matches the stick's board; and the `SG-FW:` version compared with what the stick runs (newer / same / older).
 - **Battery:** blocks the update if the stick has 1 bar or less and isn't on USB power. The phone's battery is checked automatically where the browser allows it (it must be above 30% or charging); Bluefy can't read it, so you tick a box to confirm.
 - **Button A:** shows a 20-second countdown while the stick asks "UPDATE FIRMWARE?". Press **A** on the stick to go ahead (B or no press = nothing happens).
@@ -121,6 +123,7 @@ Stats in the report are time-weighted from the LIVE stream.
 | 0.4.0 | Full-screen in-use mode with screen wake lock |
 | 0.5.0 | Keep-screen-on switch (wake lock + silent video fallback for iOS); warning when settings are changed from outside this phone |
 | 0.6.0 | Firmware update page (`update.html`, linked from Settings): file checks, board check, battery checks, button-A countdown, progress, plain-words errors with safety advice, reconnect and version check, demo mode |
+| 0.6.1 | Update page: install firmware from GitHub (the repo's `firmware/` folder, or any GitHub link); refuses the same version unless you override |
 
 Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
 
