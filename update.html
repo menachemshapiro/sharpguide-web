@@ -64,6 +64,14 @@
   .ghfile.match{border:1px solid var(--accent)}
   #stickSim{display:none;background:#000;border:2px solid #444;border-radius:14px;padding:12px;text-align:center;margin-top:10px}
   #stickSim .scr{font:700 15px ui-monospace,Menlo,monospace;color:#fff;min-height:44px;white-space:pre-line}
+  #helpModal{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.6);display:none;align-items:flex-start;justify-content:center;
+             padding:calc(env(safe-area-inset-top) + 16px) 12px calc(env(safe-area-inset-bottom) + 16px);overflow:auto}
+  #helpModal.on{display:flex}
+  #helpModal .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;max-width:520px;width:100%}
+  #helpModal h3{margin:0 0 8px;font-size:19px}
+  #helpModal ol{padding-left:22px;margin:8px 0}
+  #helpModal li{margin:8px 0;font-size:15px}
+  a.btn{display:block;text-align:center;text-decoration:none;font-weight:600;border-radius:10px;padding:12px 14px;background:#2b333d;color:var(--text)}
   pre{white-space:pre-wrap;font-size:12px;color:var(--dim);max-height:360px;overflow:auto}
 </style>
 </head>
@@ -76,7 +84,7 @@
     var t = "Page error: " + msg + "  (line " + line + ":" + col + ")";
     window.__sgErrors.push(t);
     var b = document.getElementById("bootErr");
-    if (b) { b.style.display = "block"; b.textContent = window.__sgErrors.join("\n") + "\n\nScreenshot this and send it to Claude."; }
+    if (b) { b.style.display = "block"; b.textContent = window.__sgErrors.join("\n") + "\n\nTake a screenshot of this to report the problem."; }
   };
   setTimeout(function () {
     if (!window.__sgStarted) window.onerror("Update script did not start", "", "?", "?");
@@ -157,6 +165,7 @@
   <div class="muted" style="margin-top:8px">Keep the stick next to the phone and keep this page open. The screen stays on during the update. Don't lock the phone or switch apps: the connection drops if you do (that's safe, but you'd have to start again).</div>
   <button class="primary" id="btnStart" style="width:100%;margin-top:12px" disabled>Install firmware</button>
   <div class="muted" id="startWhy" style="margin-top:6px"></div>
+  <button id="btnHelp" style="width:100%;margin-top:10px;font-size:14px;padding:9px">What to do if an update fails</button>
 </div>
 
 <!-- PROGRESS -->
@@ -185,6 +194,26 @@
 <!-- RESULT -->
 <div class="card" id="result" style="display:none"></div>
 
+<!-- WHAT TO DO IF IT FAILS (pop-up) -->
+<div id="helpModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <h3 id="helpTitle">If the update fails</h3>
+    <div id="helpIntro" style="font-size:15px">Your stick almost certainly still works. An update is written to a spare area, and the stick only switches to it after the whole file has arrived and checked out. Otherwise it keeps its old firmware.</div>
+    <ol>
+      <li><b>Wait 15 seconds.</b> The stick restarts by itself (it may show “UPDATE FAILED · Old firmware kept”).</li>
+      <li><b>Screen dark?</b> Press the <b>power button</b> on the left side of the stick once. Still dark: plug it into USB power for 15 minutes and try again.</li>
+      <li><b>Reconnect and check the version.</b> If it's still the old version, the stick is fine. Just try the update again, and press <b>A</b> on the stick when it asks.</li>
+      <li><b>Won't start at all?</b> Put your <b>last good firmware</b> back over USB from a computer (Chrome or Edge, using Espressif's ESP Tool). You don't need the project's default firmware for this.</li>
+    </ol>
+    <div id="helpGood" class="good" style="margin:8px 0"></div>
+    <a class="btn" id="helpDocs" target="_blank" rel="noopener" style="background:var(--accent);color:#1a1300">Detailed directions: restore over USB ↗</a>
+    <div class="row" style="margin-top:8px">
+      <button class="grow" id="helpCopy">Copy log</button>
+      <button class="grow" id="helpClose">Close</button>
+    </div>
+  </div>
+</div>
+
 <!-- LOG -->
 <h2>Log</h2>
 <div class="card">
@@ -197,7 +226,7 @@
     <button class="grow" id="btnPrevLog">Copy log from the previous update attempt</button>
   </div>
   <div class="toggle"><span>Log every data packet (very long)</span><label class="sw"><input type="checkbox" id="fVerbose"><i></i></label></div>
-  <div class="muted">If anything goes wrong, tap <b>Copy log</b> and paste it into the chat with Claude.</div>
+  <div class="muted">If something goes wrong, tap <b>Copy log</b> and paste it wherever you need it.</div>
   <pre id="log"></pre>
 </div>
 
@@ -411,7 +440,7 @@ function nameVersion(name){
 core.fw = { OTA: OTA, nameVersion: nameVersion, githubSource: githubSource, pagesRepo: pagesRepo, nameMatchesBoard: nameMatchesBoard, BOARD_NAME: BOARD_NAME, crc32: crc32, findTags: findTags, parseImage: parseImage, prepare: prepare,
             cmpVer: cmpVer, parseInfo: parseInfo, fmtKB: fmtKB, hex8: hex8,
             beginCmd: beginCmd, endCmd: endCmd, abortCmd: abortCmd, statusText: statusText };
-core.UPDATE_PAGE_VERSION = "0.6.1";
+core.UPDATE_PAGE_VERSION = "0.6.2";
 if (typeof module !== "undefined" && module.exports) module.exports = core;
 if (typeof window !== "undefined") window.SharpGuideCore = core;
 })();
@@ -755,6 +784,7 @@ async function openLink(L, name){
   stick.board = info.board ? info.board.toUpperCase() : null; stick.fw = info.fw || null; stick.proto = info.proto || null;
   setConn(true);
   log("connected:", name, JSON.stringify(info));
+  if (!demo && !busy) rememberGood(stick.fw, stick.board);
   renderGhList();
   reprep();
   return info;
@@ -1103,7 +1133,7 @@ async function startUpdate(){
   setProgress(0, prep.image.length);
   refresh();
   const img = prep.image, crc = prep.crc, size = img.length, verbose = $("fVerbose").checked;
-  const ctx = { stage: "before", lost: false, oldFw: stick.fw, newFw: prep.version, board: stick.board, demo: demo };
+  const ctx = { stage: "before", lost: false, oldFw: stick.fw, newFw: prep.version, board: stick.board, demo: demo, file: fileName, from: fileFrom };
   runner = { lost: () => { ctx.lost = true; if (replyWaiter) replyWaiter(); }, isLost: () => ctx.lost };
   lastRun = ctx;
   log("=== UPDATE START ===", "file=" + fileName, "from=" + fileFrom, "size=" + size, "crc32=" + FW.hex8(crc), "board=" + stick.board, "stick fw=" + stick.fw, "file fw=" + prep.version, "chunk=" + OTA.CHUNK, "writes=" + link.writeKind);
@@ -1220,7 +1250,7 @@ function showResult(ctx, out){
     cls = out.cancelled ? "warn" : "bad"; title = out.cancelled ? "Update cancelled" : "The update failed";
     safe = "<b>Your stick is safe to use.</b> It still has its old firmware (" + (ctx.oldFw || "?") + "). The new firmware was only being written to a spare area, and the stick only switches after the whole file arrives and checks out. The stick may show “UPDATE FAILED · Old firmware kept” and restart by itself — that's expected.";
     next.push("Wait for the stick to restart (a few seconds), then reconnect and try again.");
-    if (!out.cancelled) next.push("Keep the phone close to the stick and keep this page on screen. If it fails the same way twice, tap <b>Copy log</b> and send it to Claude.");
+    if (!out.cancelled) next.push("Keep the phone close to the stick and keep this page on screen. If it fails the same way twice, tap <b>Copy log</b> and paste it where you're asking for help.");
     reconnect = true;
   } else {   // endSent: no answer to END
     cls = "warn"; title = "Not sure if the update finished";
@@ -1239,13 +1269,53 @@ function showResult(ctx, out){
     "<div class=\"row\" style=\"margin-top:10px\">" +
     (reconnect ? "<button class=\"primary grow\" id=\"btnReconnect\">Reconnect</button>" : "") +
     "<button class=\"grow\" id=\"btnHome\">Back to SharpGuide</button></div>" +
+    (out.ok ? "" : "<button id=\"btnHelp2\" style=\"width:100%;margin-top:8px\">What to do if it fails</button>") +
     "<div class=\"muted\" id=\"reconMsg\" style=\"margin-top:8px\"></div>";
   if (reconnect) $("btnReconnect").onclick = () => reconnectNow(true);
   if (reconnect && ctx.stage !== "before" && !(link && link.connected())) scheduleAutoReconnect();
   $("btnHome").onclick = () => { if (link && link.connected()) link.disconnect(); location.href = "index.html"; };
+  if (!out.ok) $("btnHelp2").onclick = () => openHelp();
+  if (!out.ok && !out.cancelled && (ctx.stage === "transfer" || ctx.stage === "endSent"))
+    setTimeout(() => openHelp(ctx.stage === "endSent" ? "Not sure the update finished" : "The update failed — here's what to do"), 600);
   log("RESULT:", title, "| stage:", ctx.stage, "|", (out.reason || ""));
   setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
 }
+
+/* ===== last known good firmware (remembered on this phone; real sticks only, not Demo) ===== */
+const GOOD_KEY = "sharpguide.goodfw";
+function goodList(){ try { return JSON.parse(localStorage.getItem(GOOD_KEY) || "[]"); } catch(e){ return []; } }
+function rememberGood(fw, board, file, from){
+  if (!fw || demo) return;
+  const list = goodList(), old = list.filter(x => x.fw === fw && x.board === board)[0] || {};
+  const item = { fw: fw, board: board, t: Date.now(), file: file || old.file || "", from: from || old.from || "" };
+  const rest = list.filter(x => !(x.fw === fw && x.board === board));
+  rest.unshift(item);
+  try { localStorage.setItem(GOOD_KEY, JSON.stringify(rest.slice(0, 5))); } catch(e){}
+  log("known good firmware:", fw, board, item.file ? "file " + item.file : "");
+}
+function renderGood(){
+  const list = goodList(), el = $("helpGood");
+  if (!list.length){ el.className = "warn"; el.innerHTML = "This phone hasn't seen your stick working yet, so it can't say which version to restore. Use the last build you know worked (for example 1.2.0)."; return; }
+  const g = list[0];
+  let h = "<b>Restore this: firmware " + esc(g.fw) + "</b> (" + esc(FW.BOARD_NAME[g.board] || g.board || "?") + "), last seen working " + new Date(g.t).toLocaleDateString() + ".";
+  if (g.file) h += "<br>File: <code>" + esc(g.file) + "</code>" + (g.from ? " from " + esc(g.from) : "");
+  else h += "<br>Use the full USB-installer file for that version, e.g. <code>sharpening-guide-" + esc(String(g.board || "s3").toLowerCase()) + "-v" + esc(g.fw) + ".bin</code>.";
+  h += "<br>Builds you keep in the <a target=\"_blank\" href=\"https://github.com/" + GH.owner + "/" + GH.repo + "/tree/main/" + GH_DIR + "\">firmware folder</a> can be downloaded on the computer for this.";
+  if (list.length > 1) h += "<br><span class=\"muted\">Earlier good versions: " + list.slice(1).map(x => esc(x.fw)).join(", ") + "</span>";
+  el.className = "good"; el.innerHTML = h;
+}
+function openHelp(title, intro){
+  $("helpTitle").textContent = title || "If the update fails";
+  if (intro) $("helpIntro").textContent = intro;
+  $("helpDocs").href = "https://github.com/" + GH.owner + "/" + GH.repo + "/blob/main/RECOVERY.md";
+  renderGood();
+  $("helpModal").classList.add("on");
+  log("help pop-up opened:", title || "If the update fails");
+}
+$("btnHelp").onclick = () => openHelp();
+$("helpClose").onclick = () => $("helpModal").classList.remove("on");
+$("helpModal").onclick = e => { if (e.target === $("helpModal")) $("helpModal").classList.remove("on"); };
+$("helpCopy").onclick = () => copyText(logText(), $("helpCopy"), "Copy log");
 
 /* ===== reconnect after the restart ===== */
 let autoTimers = [];
@@ -1254,7 +1324,7 @@ function scheduleAutoReconnect(){
   autoTimers = [8000, 16000, 26000].map(ms => setTimeout(() => { if (!(link && link.connected())) reconnectNow(false); }, ms));
   if ($("reconMsg")) $("reconMsg").textContent = "Will try to reconnect automatically in a few seconds…";
 }
-let reconnecting = false;
+let reconnecting = false, reconFails = 0;
 async function reconnectNow(byTap){
   if (reconnecting || busy) return;
   if (link && link.connected()){ checkAfter(); return; }
@@ -1276,6 +1346,11 @@ async function reconnectNow(byTap){
       return connect(false);
     }
     msg("Not back yet. Wait a few seconds and tap Reconnect. If the stick's screen is dark, press its power button once.");
+    reconFails++;
+    if (lastRun && !lastRun.helpShown && (byTap || reconFails >= 3) && (lastRun.stage === "installed" || lastRun.stage === "endSent")){
+      lastRun.helpShown = true;
+      openHelp("Stick not back yet?", "The stick hasn't come back after restarting. That's usually just the screen or power. Work through these steps.");
+    }
   }
   reconnecting = false;
 }
@@ -1287,6 +1362,7 @@ function checkAfter(){
     if (r.newFw && now && now === r.newFw){
       m.innerHTML = "<span style=\"color:var(--green);font-weight:700\">✓ Confirmed: the stick now runs firmware " + esc(now) + ".</span> All done.";
       log("VERIFIED: stick runs", now);
+      rememberGood(now, stick.board, r.file, r.from);
     } else if (r.oldFw && now === r.oldFw){
       m.innerHTML = "<b>The stick still runs " + esc(now) + "</b> (the old version), so the update didn't take. It's safe to use. You can run the update again.";
       log("after update: stick still runs old version", now);

@@ -69,6 +69,7 @@ The stick confirms each change. Zeroing and calibration are still done with the 
 - **Button A:** shows a 20-second countdown while the stick asks "UPDATE FIRMWARE?". Press **A** on the stick to go ahead (B or no press = nothing happens).
 - Progress bar with KB/s and time left. **Cancel** at any time.
 - Any refusal or failure is shown in plain words, always with **whether the stick is still safe to use** and **what to do next**. (The stick writes new firmware to a spare area and only switches after the whole file checks out, so a failed or interrupted update leaves the old firmware running.)
+- **"What to do if an update fails" pop-up:** opens by itself when an update fails or the stick doesn't come back (and from a button any time). Short steps, the **last known good firmware** this phone has seen on the stick (version, board, and the file it came from, if installed from here), and a link to the detailed [recovery guide](RECOVERY.md).
 - At the end the stick restarts; the page reconnects automatically (or tap **Reconnect**) and confirms the new version number.
 - Screen stays on during the update (same wake lock + silent video as the main page). Leaving the page mid-update asks first.
 - Its own **Log** (Copy / Share), with every Bluetooth step. The last attempt's log is kept on the phone, so you can still copy it after a reload.
@@ -77,6 +78,12 @@ The stick confirms each change. Zeroing and calibration are still done with the 
 
 ### Version number
 - Shown in the top-right corner, and updated on every change, so you can tell which page is running. If it's old, close the tab in Bluefy and reopen the address.
+
+---
+
+## If a firmware update fails
+
+See **[RECOVERY.md](RECOVERY.md)**: what to check first, and how to put your last good firmware (for example 1.2.0) back over USB from a computer if the stick won't start.
 
 ---
 
@@ -124,6 +131,7 @@ Stats in the report are time-weighted from the LIVE stream.
 | 0.5.0 | Keep-screen-on switch (wake lock + silent video fallback for iOS); warning when settings are changed from outside this phone |
 | 0.6.0 | Firmware update page (`update.html`, linked from Settings): file checks, board check, battery checks, button-A countdown, progress, plain-words errors with safety advice, reconnect and version check, demo mode |
 | 0.6.1 | Update page: install firmware from GitHub (the repo's `firmware/` folder, or any GitHub link); refuses the same version unless you override |
+| 0.6.2 | "What to do if an update fails" pop-up with the last known good firmware, and a detailed USB recovery guide (RECOVERY.md) that restores your last good build, not the project's default. Log text no longer mentions Claude |
 
 Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
 

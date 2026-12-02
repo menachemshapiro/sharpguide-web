@@ -97,7 +97,7 @@
     var t = "Page error: " + msg + "  (line " + line + ":" + col + ")";
     window.__sgErrors.push(t);
     var b = document.getElementById("bootErr");
-    if (b) { b.style.display = "block"; b.textContent = window.__sgErrors.join("\n") + "\n\nScreenshot this and send it to Claude."; }
+    if (b) { b.style.display = "block"; b.textContent = window.__sgErrors.join("\n") + "\n\nTake a screenshot of this to report the problem."; }
   };
   setTimeout(function () {
     if (!window.__sgStarted) window.onerror("App script did not start", "", "?", "?");
@@ -203,7 +203,7 @@
       <button id="btnClearLog">Clear</button>
     </div>
     <div class="toggle"><span>Log every live packet (raw bytes)</span><label class="sw"><input type="checkbox" id="fRaw"><i></i></label></div>
-    <div class="muted">Do what you were doing, then tap <b>Copy log</b> and paste it into the chat with Claude.</div>
+    <div class="muted">Do what you were doing, then tap <b>Copy log</b> and paste it wherever you need it.</div>
   </div>
   <div class="card"><pre id="log"></pre></div>
 </section>
@@ -230,7 +230,7 @@
 <script>
 (function () {
 "use strict";
-const PAGE_VERSION = "0.6.1";   // bump on every change so we can tell which page is running
+const PAGE_VERSION = "0.6.2";   // bump on every change so we can tell which page is running
 /* ===== Protocol (docs/companion-protocol.md, v1) ===== */
 const BASE = "-0b1e-4a6c-9d2e-6b6e69666521";
 const UUID = {
