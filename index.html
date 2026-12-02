@@ -180,6 +180,11 @@
     <div class="toggle"><span>Show tenths of a degree</span><label class="sw"><input type="checkbox" id="fTenths"><i></i></label></div>
   </div>
   <div class="muted" id="setStatus">Changes are sent to the stick immediately. Calibration (zeroing) is still done on the stick's buttons.</div>
+  <div class="card" style="margin-top:12px">
+    <label class="f" style="margin-top:0">Firmware</label>
+    <button id="btnFwUpdate" style="width:100%">Update firmware…</button>
+    <div class="muted" style="margin-top:6px">Opens a separate page to install a new firmware file over Bluetooth. Needs a press of button A on the stick.</div>
+  </div>
 </section>
 
 <!-- REPORT -->
@@ -225,7 +230,7 @@
 <script>
 (function () {
 "use strict";
-const PAGE_VERSION = "0.5.0";   // bump on every change so we can tell which page is running
+const PAGE_VERSION = "0.6.1";   // bump on every change so we can tell which page is running
 /* ===== Protocol (docs/companion-protocol.md, v1) ===== */
 const BASE = "-0b1e-4a6c-9d2e-6b6e69666521";
 const UUID = {
@@ -661,6 +666,14 @@ function change(delta){
     } catch (e){ $("setStatus").textContent = "Write failed: " + e.message; log("write error", e.message); }
   });
 }
+
+/* ===== firmware update: separate page (update.html) ===== */
+$("btnFwUpdate").onclick = () => {
+  if (session && !confirm("A session is recording. Opening the update page stops it without saving. Continue?")) return;
+  if (device && device.gatt && device.gatt.connected){ log("disconnecting before opening the update page"); device.gatt.disconnect(); }
+  log("opening update.html");
+  location.href = "update.html";
+};
 
 /* ===== recording ===== */
 $("btnRec").onclick = () => session ? stopSession() : startSession();

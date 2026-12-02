@@ -59,6 +59,22 @@ The stick confirms each change. Zeroing and calibration are still done with the 
 ### Demo
 - **Demo** runs a simulated stick, for trying the page without hardware.
 
+### Firmware update (separate page: `update.html`)
+- Settings tab → **Update firmware…** opens the update page (the main page disconnects first; pick the stick again on the update page).
+- **Pick a .bin** from the phone, **or from GitHub**: `firmware.bin`, or the full USB-installer file `sharpening-guide-<board>-v<version>.bin` (the page sends only the app part, from offset 0x10000).
+- **From GitHub:** lists every `.bin` in this repo's [`firmware/`](firmware/) folder (your stick's board first, newest version first); tap one to download it. Upload new builds there on github.com (Add file → Upload files). The download is checked against GitHub's own checksum for the file. You can also paste a link to a `.bin` anywhere on GitHub: a file page, a raw link, or a Release download. The page remembers your last choice.
+- **Same version:** if the file is the version the stick already runs, the page won't install it unless you turn on **Reinstall the same version anyway** (switches off again when you pick another file). Older versions are allowed, with a warning.
+- **Checks before sending:** file size; that it's an ESP32 firmware image; the image's own checksum and SHA-256 (catches cut-off or corrupted downloads); the chip (ESP32-S3 for the StickS3, ESP32 for the Plus/Plus2); the `SG-BOARD:` tag matches the stick's board; and the `SG-FW:` version compared with what the stick runs (newer / same / older).
+- **Battery:** blocks the update if the stick has 1 bar or less and isn't on USB power. The phone's battery is checked automatically where the browser allows it (it must be above 30% or charging); Bluefy can't read it, so you tick a box to confirm.
+- **Button A:** shows a 20-second countdown while the stick asks "UPDATE FIRMWARE?". Press **A** on the stick to go ahead (B or no press = nothing happens).
+- Progress bar with KB/s and time left. **Cancel** at any time.
+- Any refusal or failure is shown in plain words, always with **whether the stick is still safe to use** and **what to do next**. (The stick writes new firmware to a spare area and only switches after the whole file checks out, so a failed or interrupted update leaves the old firmware running.)
+- At the end the stick restarts; the page reconnects automatically (or tap **Reconnect**) and confirms the new version number.
+- Screen stays on during the update (same wake lock + silent video as the main page). Leaving the page mid-update asks first.
+- Its own **Log** (Copy / Share), with every Bluetooth step. The last attempt's log is kept on the phone, so you can still copy it after a reload.
+- **Demo** mode: a pretend stick with A/B buttons on screen, a made-up firmware file, and a choice of what should happen (works, low battery, connection drops, CRC fails, stick doesn't come back).
+- Needs firmware **1.2.0 or later** on the stick *and* in the file. Builds up to 1.1.2 have no board tag, so the stick (and the page) won't accept them over Bluetooth.
+
 ### Version number
 - Shown in the top-right corner, and updated on every change, so you can tell which page is running. If it's old, close the tab in Bluefy and reopen the address.
 
@@ -82,6 +98,10 @@ Everything is in `index.html`: plain HTML, CSS and JavaScript, no build step, ho
 | LIVE | `5347a001-…` | 16-byte live state, notified up to every 20 ms |
 | SETTINGS | `5347a002-…` | 8-byte settings, read / write / notify |
 | INFO | `5347a003-…` | firmware version, board |
+| OTA_CTRL | `5347a010-…` | firmware update commands: BEGIN `01`+u32 size, END `03`+u32 CRC-32, ABORT `05`; replies `[cmd, status]` |
+| OTA_DATA | `5347a011-…` | firmware data, written in order, 180-byte chunks, write-with-response |
+
+The update page sends 180-byte chunks because Web Bluetooth can't read the link's MTU; 180 fits the usual iPhone MTU of 185 (the protocol allows up to MTU − 3).
 
 Stats in the report are time-weighted from the LIVE stream.
 
@@ -102,6 +122,8 @@ Stats in the report are time-weighted from the LIVE stream.
 | 0.3.2 | Removed all global names (clash with Bluefy's injected script). **First version that connects in Bluefy** |
 | 0.4.0 | Full-screen in-use mode with screen wake lock |
 | 0.5.0 | Keep-screen-on switch (wake lock + silent video fallback for iOS); warning when settings are changed from outside this phone |
+| 0.6.0 | Firmware update page (`update.html`, linked from Settings): file checks, board check, battery checks, button-A countdown, progress, plain-words errors with safety advice, reconnect and version check, demo mode |
+| 0.6.1 | Update page: install firmware from GitHub (the repo's `firmware/` folder, or any GitHub link); refuses the same version unless you override |
 
 Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
 
@@ -112,7 +134,9 @@ Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
 1. **Firmware changes** (need a new build flashed to the stick)
    - Colour fade: shift gradually from green toward blue or red, degree by degree, on the stick's screen. The phone will copy whatever the stick shows.
    - Count bad (off-angle) passes, so the report can say "50 passes: 40 good, 10 bad". The page already reads these counters if the stick sends them (u16 A, u16 B at bytes 16–19 of LIVE).
-2. **Firmware update page** (a separate page, linked from the main page) to install new firmware over Bluetooth: pick the firmware file on the phone, the page checks it and sends it.
+2. **Firmware update security** (the update page itself is done in v0.6.0; these need firmware changes)
+   - **Test the update page on the real stick** with a 1.2.0+ build (only tested in Demo and against the protocol so far).
+   - Optional: lock the update page down (it has no extra protection yet, by choice).
    - **Protection the stick already has:** an update only starts after someone presses **button A on the stick** within 20 seconds of the request, so nobody can update it from a distance without physical access. The stick also refuses an update if the battery is low, if the file is for a different board (S3 vs Plus), or if the data arrives corrupted (CRC check).
    - **What it doesn't have:** the stick doesn't check *who made* the firmware, and Bluetooth has no pairing, so anyone nearby can connect and change settings (not firmware).
    - **Safeguards to add (firmware changes):**
