@@ -81,6 +81,7 @@ The stick confirms each change. Zeroing and calibration are still done with the 
 - Hebrew switches the whole layout to right-to-left. Things that must match something outside the page stay in English: button letters **A / B**, what the stick's own screen says (`ACTIVE`, `UPDATE FIRMWARE?`, `UPDATE FAILED`), file names, versions, GitHub / ESP Tool button names and Bluetooth names.
 - Numbers, angles, percentages, sliders, the gauge and the histogram stay left-to-right so they read correctly (`20.0° ±3°`, `78%`).
 - The **Log** stays in English on purpose, so a copied log can always be read when troubleshooting. CSV / JSON exports and saved history also stay in English.
+- **Button diagram** (my own drawing; labels are just A, B and the power symbol, so it works in both languages): Settings → "Where are the stick's buttons?", in the "Press button A" countdown, and in the "What to do if it fails" pop-up.
 - The recovery guide is in both languages: [RECOVERY.md](RECOVERY.md) and [RECOVERY.he.md](RECOVERY.he.md).
 - How it works: `i18n.js` (the switcher) and `lang-he.js` (the Hebrew text). The English text in the pages is the key, so a new English sentence without a Hebrew entry simply shows in English until it's added.
 
@@ -143,6 +144,7 @@ Files: `index.html` (main page), `update.html` (firmware update), `i18n.js` + `l
 | 0.6.1 | Update page: install firmware from GitHub (the repo's `firmware/` folder, or any GitHub link); refuses the same version unless you override |
 | 0.6.2 | "What to do if an update fails" pop-up with the last known good firmware, and a detailed USB recovery guide (RECOVERY.md) that restores your last good build, not the project's default. Log text no longer mentions Claude |
 | 0.7.0 | English / Hebrew (עברית) on both pages: EN / עב switch next to the version, right-to-left layout, English kept for commands, file names and the stick's own screen words; Hebrew recovery guide |
+| 0.7.1 | Hebrew says המכשיר ("the device") instead of המקל; button diagram (A, B, power) on both pages; to-do: Hebrew on the stick itself |
 
 Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
 
@@ -152,6 +154,7 @@ Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
 
 1. **Firmware changes** (need a new build flashed to the stick)
    - Colour fade: shift gradually from green toward blue or red, degree by degree, on the stick's screen. The phone will copy whatever the stick shows.
+   - **Hebrew on the stick itself:** a firmware build whose own screen text is in Hebrew (or switchable English / Hebrew). Needs a Hebrew font in the firmware and right-to-left drawing on the small screen. Once it exists, the web page will show the stick's screen words (ACTIVE, UPDATE FIRMWARE? …) in Hebrew too when the stick reports it's in Hebrew. For now those words stay English on the page so they match the stick.
    - Count bad (off-angle) passes, so the report can say "50 passes: 40 good, 10 bad". The page already reads these counters if the stick sends them (u16 A, u16 B at bytes 16–19 of LIVE).
 2. **Firmware update security** (the update page itself is done in v0.6.0; these need firmware changes)
    - **Test the update page on the real stick** with a 1.2.0+ build (only tested in Demo and against the protocol so far).

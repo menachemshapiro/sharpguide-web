@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 250" font-family="-apple-system,BlinkMacSystemFont,system-ui,sans-serif" role="img" aria-label="Stick buttons: A on the front below the screen, B on the right side, power on the left side">
+  <!-- Original simple drawing of the StickC-family layout (front view, screen at the top). Labels are language-neutral. -->
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#f5b83d"/>
+    </marker>
+  </defs>
+  <!-- body -->
+  <rect x="105" y="18" width="90" height="214" rx="18" fill="#3a414b" stroke="#8c96a3" stroke-width="2"/>
+  <!-- screen -->
+  <rect x="117" y="34" width="66" height="104" rx="6" fill="#111418" stroke="#2a313a" stroke-width="2"/>
+  <text x="150" y="92" text-anchor="middle" font-size="22" font-weight="700" fill="#22c55e">20°</text>
+  <!-- button A: big front button below the screen -->
+  <rect x="122" y="156" width="56" height="38" rx="10" fill="#f5b83d" stroke="#ffe2a8" stroke-width="2"/>
+  <text x="150" y="182" text-anchor="middle" font-size="22" font-weight="800" fill="#1a1300">A</text>
+  <!-- USB-C at the bottom -->
+  <rect x="136" y="226" width="28" height="6" rx="3" fill="#111418"/>
+  <!-- power button: left side -->
+  <rect x="99" y="60" width="7" height="30" rx="3" fill="#e8ecf1"/>
+  <!-- button B: right side -->
+  <rect x="194" y="60" width="7" height="30" rx="3" fill="#e8ecf1"/>
+  <!-- labels + arrows -->
+  <g fill="#e8ecf1" font-weight="800">
+    <circle cx="40" cy="75" r="22" fill="#2b333d" stroke="#f5b83d" stroke-width="2"/>
+    <path d="M33.5,68.5 A10,10 0 1 0 46.5,68.5" fill="none" stroke="#e8ecf1" stroke-width="3" stroke-linecap="round"/>
+    <line x1="40" y1="62" x2="40" y2="75" stroke="#e8ecf1" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="260" cy="75" r="22" fill="#2b333d" stroke="#f5b83d" stroke-width="2"/>
+    <text x="260" y="84" text-anchor="middle" font-size="24">B</text>
+    <circle cx="40" cy="175" r="22" fill="#f5b83d"/>
+    <text x="40" y="184" text-anchor="middle" font-size="24" fill="#1a1300">A</text>
+  </g>
+  <line x1="63" y1="75" x2="95" y2="75" stroke="#f5b83d" stroke-width="3" marker-end="url(#ah)"/>
+  <line x1="237" y1="75" x2="205" y2="75" stroke="#f5b83d" stroke-width="3" marker-end="url(#ah)"/>
+  <line x1="63" y1="175" x2="118" y2="175" stroke="#f5b83d" stroke-width="3" marker-end="url(#ah)"/>
+</svg>
