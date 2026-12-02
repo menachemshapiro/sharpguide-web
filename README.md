@@ -104,7 +104,14 @@ Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
 1. **Firmware changes** (need a new build flashed to the stick)
    - Colour fade: shift gradually from green toward blue or red, degree by degree, on the stick's screen. The phone will copy whatever the stick shows.
    - Count bad (off-angle) passes, so the report can say "50 passes: 40 good, 10 bad". The page already reads these counters if the stick sends them (u16 A, u16 B at bytes 16–19 of LIVE).
-2. **Firmware updates from the page** over Bluetooth (the stick supports it; needs a button press on the stick).
+2. **Firmware update page** (a separate page, linked from the main page) to install new firmware over Bluetooth: pick the firmware file on the phone, the page checks it and sends it.
+   - **Protection the stick already has:** an update only starts after someone presses **button A on the stick** within 20 seconds of the request, so nobody can update it from a distance without physical access. The stick also refuses an update if the battery is low, if the file is for a different board (S3 vs Plus), or if the data arrives corrupted (CRC check).
+   - **What it doesn't have:** the stick doesn't check *who made* the firmware, and Bluetooth has no pairing, so anyone nearby can connect and change settings (not firmware).
+   - **Safeguards to add (firmware changes):**
+     - **Pairing with a code:** the stick shows a 6-digit code on its screen the first time a phone connects; the phone must enter it. After that only paired phones can change settings or start an update. iPhones and Bluefy support this prompt natively.
+     - **Signed firmware:** the stick only accepts firmware signed with your private key, so even someone who gets a button press can't install unofficial firmware.
+     - **"Allow updates" switch** in the stick's own menu, off by default.
+     - Optionally, a stick-side switch to block settings changes from phones entirely.
 3. **Reconnect automatically** after the phone locks or Bluefy goes to the background.
 4. **Stick nicknames**, to tell several sticks apart.
 5. Optional: **sign-in and synced history** across devices (needs an online database).
