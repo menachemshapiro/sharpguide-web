@@ -76,7 +76,7 @@
 </head>
 <body>
 
-<h1><span class="dot" id="connDot"></span> SharpGuide <span class="muted" id="devName"></span><span class="muted" style="margin-left:auto;font-size:11px">page v2</span></h1>
+<h1><span class="dot" id="connDot"></span> SharpGuide <span class="muted" id="devName"></span><span id="pageVer" style="margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);background:#2b333d;padding:3px 8px;border-radius:999px"></span></h1>
 
 <div id="noBle" class="warn" style="display:none">
   This browser can't use Bluetooth. On iPhone, open this page in the free <b>Bluefy – Web BLE Browser</b> app
@@ -151,6 +151,15 @@
 
 <!-- DEBUG -->
 <section id="tab-debug">
+  <div class="card">
+    <div class="row">
+      <button class="primary grow" id="btnCopyLog">Copy log</button>
+      <button class="grow" id="btnShareLog">Share log</button>
+      <button id="btnClearLog">Clear</button>
+    </div>
+    <div class="toggle"><span>Log every live packet (raw bytes)</span><label class="sw"><input type="checkbox" id="fRaw"><i></i></label></div>
+    <div class="muted">Do what you were doing, then tap <b>Copy log</b> and paste it into the chat with Claude.</div>
+  </div>
   <div class="card"><pre id="log"></pre></div>
 </section>
 
@@ -163,6 +172,7 @@
 
 <script>
 "use strict";
+const PAGE_VERSION = "0.3.0";   // bump on every change so we can tell which page is running
 /* ===== Protocol (docs/companion-protocol.md, v1) ===== */
 const BASE = "-0b1e-4a6c-9d2e-6b6e69666521";
 const UUID = {
@@ -256,8 +266,53 @@ if (typeof module !== "undefined") module.exports = { parseLive, parseSettings, 
 if (typeof document !== "undefined") (function(){
 const $ = id => document.getElementById(id);
 const logEl = $("log");
-function log(...a){ const line = new Date().toLocaleTimeString() + "  " + a.join(" ");
-  logEl.textContent = (line + "\n" + logEl.textContent).slice(0, 8000); }
+const LOG = [];                 // full log, oldest first (newest shown on top)
+const T0 = Date.now();
+function log(...a){
+  const t = ((Date.now() - T0) / 1000).toFixed(2).padStart(8);
+  const line = t + "s  " + a.map(x => typeof x === "string" ? x : JSON.stringify(x)).join(" ");
+  LOG.push(line); if (LOG.length > 3000) LOG.splice(0, 500);
+  logEl.textContent = LOG.slice(-200).reverse().join("\n");
+}
+const hex = dv => Array.from(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength), b => b.toString(16).padStart(2, "0")).join(" ");
+function logText(){
+  return ["SharpGuide page debug log", "page: v" + PAGE_VERSION + "  url: " + location.href, "time: " + new Date(T0).toISOString(),
+          "ua: " + navigator.userAgent,
+          "navigator.bluetooth: " + (navigator.bluetooth ? "yes" : "NO") +
+          "  requestDevice: " + !!(navigator.bluetooth && navigator.bluetooth.requestDevice) +
+          "  getAvailability: " + !!(navigator.bluetooth && navigator.bluetooth.getAvailability),
+          "----"].concat(LOG).join("\n");
+}
+window.addEventListener("error", e => log("JS ERROR:", e.message, "@" + (e.lineno || "?")));
+window.addEventListener("unhandledrejection", e => log("PROMISE ERROR:", (e.reason && (e.reason.name + ": " + e.reason.message)) || String(e.reason)));
+// Record every tap so the log shows exactly what was pressed
+document.addEventListener("click", e => {
+  const el = e.target.closest("button,input,.chip,tr"); if (!el) return;
+  const what = (el.id ? "#" + el.id + " " : "") + (el.textContent || el.value || "").trim().replace(/\s+/g, " ").slice(0, 40);
+  log("tap:", what || el.tagName);
+}, true);
+document.addEventListener("visibilitychange", () => log("page", document.visibilityState));
+$("btnCopyLog").onclick = async () => {
+  const txt = logText();
+  try { await navigator.clipboard.writeText(txt); $("btnCopyLog").textContent = "Copied ✓"; }
+  catch(e){ // fallback for browsers without clipboard API
+    const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta);
+    ta.select(); ta.setSelectionRange(0, txt.length);
+    let ok = false; try { ok = document.execCommand("copy"); } catch(_){}
+    ta.remove(); $("btnCopyLog").textContent = ok ? "Copied ✓" : "Copy failed — use Share";
+  }
+  setTimeout(() => $("btnCopyLog").textContent = "Copy log", 2500);
+};
+$("btnShareLog").onclick = async () => {
+  const txt = logText();
+  if (navigator.share){ try { await navigator.share({ title: "SharpGuide log", text: txt }); return; } catch(e){ if (e.name === "AbortError") return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], {type:"text/plain"}));
+  a.download = "sharpguide-log.txt"; document.body.appendChild(a); a.click(); a.remove();
+};
+$("btnClearLog").onclick = () => { LOG.length = 0; logEl.textContent = ""; };
+$("pageVer").textContent = "v" + PAGE_VERSION;
+document.title = "SharpGuide Companion v" + PAGE_VERSION;
+log("page v" + PAGE_VERSION + " loaded", "bluetooth=" + !!navigator.bluetooth);
 
 /* tabs */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
@@ -284,9 +339,12 @@ async function pickAndConnect(all){
   if (!hasBle){ showErr("Bluetooth isn't available in this browser. On iPhone, open this page in the Bluefy app."); return; }
   stopDemo();
   try {
+    if (navigator.bluetooth.getAvailability){ try { log("bt availability:", await navigator.bluetooth.getAvailability()); } catch(e){ log("getAvailability failed:", e.message); } }
+    log("requestDevice", all ? "(all devices)" : "(filter: SharpGuide service)");
     device = await navigator.bluetooth.requestDevice(all
       ? { acceptAllDevices: true, optionalServices: [UUID.svc] }
       : { filters: [{ services: [UUID.svc] }], optionalServices: [UUID.svc] });
+    log("chosen:", device.name || "(no name)", "id=" + device.id);
     device.addEventListener("gattserverdisconnected", onDisconnect);
     await connectGatt();
   } catch (e) {
@@ -299,10 +357,13 @@ async function pickAndConnect(all){
 
 async function connectGatt(){
   setConn(false, "Connecting…");
+  log("gatt.connect…");
   const server = await device.gatt.connect();
+  log("gatt connected; getPrimaryService…");
   let svc;
   try { svc = await server.getPrimaryService(UUID.svc); }
-  catch(e){ device.gatt.disconnect(); throw new Error(`"${device.name || "That device"}" isn't a SharpGuide stick running firmware 1.2.0 or later.`); }
+  catch(e){ log("getPrimaryService failed:", e.name, e.message); device.gatt.disconnect(); throw new Error(`"${device.name || "That device"}" isn't a SharpGuide stick running firmware 1.2.0 or later.`); }
+  log("service found; getting characteristics…");
   chr.live = await svc.getCharacteristic(UUID.live);
   chr.settings = await svc.getCharacteristic(UUID.settings);
   try { chr.info = await svc.getCharacteristic(UUID.info); } catch(e){}
@@ -312,12 +373,13 @@ async function connectGatt(){
     $("info").textContent = `Firmware ${kv.fw || "?"} · board ${kv.board || "?"} · protocol ${kv.proto || "?"}`;
     log("INFO", txt);
   }
+  log("reading SETTINGS/LIVE…");
   onSettings(await chr.settings.readValue());
   onLive(await chr.live.readValue());
   chr.live.addEventListener("characteristicvaluechanged", e => onLive(e.target.value));
   chr.settings.addEventListener("characteristicvaluechanged", e => onSettings(e.target.value));
-  await chr.live.startNotifications();
-  await chr.settings.startNotifications();
+  log("startNotifications LIVE…"); await chr.live.startNotifications();
+  log("startNotifications SETTINGS…"); await chr.settings.startNotifications();
   setConn(true);
   log("connected", device.name || "");
 }
@@ -334,8 +396,12 @@ function setConn(on, msg){
 function alertBox(m){ $("info").textContent = m; log(m); }
 
 /* ===== live ===== */
+let liveN = 0, liveLastLog = 0;
 function onLive(dv){
-  const p = parseLive(dv); if (!p) return;
+  liveN++;
+  if ($("fRaw").checked) log("LIVE", hex(dv));
+  else if (Date.now() - liveLastLog > 5000 && !demoTimer){ liveLastLog = Date.now(); log("LIVE #" + liveN, hex(dv)); }
+  const p = parseLive(dv); if (!p){ log("LIVE too short:", dv.byteLength, "bytes"); return; }
   last = p;
   renderLive(p);
   if (session) record(p);
@@ -389,7 +455,7 @@ function onSettings(dv){
   settings = parseSettings(dv);
   if (!settings.brightness) settings.brightness = +$("br").value;
   renderSettings();
-  log("SETTINGS", JSON.stringify(settings));
+  log("SETTINGS", hex(dv), JSON.stringify(settings));
 }
 function renderSettings(){
   const s = settings; if (!s) return;
@@ -411,6 +477,7 @@ function change(delta){
     const s = pendingWrite; pendingWrite = null;
     try {
       const buf = buildSettings(s), c = chr.settings;
+      log("write SETTINGS", hex(new DataView(buf)));
       if (c.writeValueWithResponse) await c.writeValueWithResponse(buf); else await c.writeValue(buf);
       $("setStatus").textContent = "Saved to stick ✓"; log("wrote settings", JSON.stringify(s));
     } catch (e){ $("setStatus").textContent = "Write failed: " + e.message; log("write error", e.message); }
@@ -549,6 +616,7 @@ window.SG = {
 /* ===== demo mode (fake stick, same decoder path) ===== */
 $("btnDemo").onclick = () => demoTimer ? stopDemo() : startDemo();
 function startDemo(){
+  showErr("");
   if (device && device.gatt && device.gatt.connected) device.gatt.disconnect();
   settings = { ver:1, tol:1, target:20, flags:1, brightness:80 }; renderSettings();
   let t = 0, a = 0, b = 0, phase = 0, onT = 0, allT = 0;
