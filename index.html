@@ -76,7 +76,7 @@
 </head>
 <body>
 
-<h1><span class="dot" id="connDot"></span> SharpGuide <span class="muted" id="devName"></span></h1>
+<h1><span class="dot" id="connDot"></span> SharpGuide <span class="muted" id="devName"></span><span class="muted" style="margin-left:auto;font-size:11px">page v2</span></h1>
 
 <div id="noBle" class="warn" style="display:none">
   This browser can't use Bluetooth. On iPhone, open this page in the free <b>Bluefy – Web BLE Browser</b> app
@@ -87,6 +87,10 @@
   <button class="primary grow" id="btnConnect">Connect to stick</button>
   <button id="btnDemo">Demo</button>
 </div>
+<div class="row" style="margin:-4px 0 10px">
+  <button class="grow" id="btnAll" style="font-size:14px;padding:9px">Can't find it? Show all Bluetooth devices</button>
+</div>
+<div id="errBox" class="warn" style="display:none;margin-bottom:10px"></div>
 <div class="muted" id="info" style="margin:-4px 2px 10px"></div>
 
 <!-- LIVE -->
@@ -271,24 +275,34 @@ let session = null;         // active recording
 let writeQ = Promise.resolve(), pendingWrite = null;
 
 /* ===== BLE ===== */
-$("btnConnect").onclick = async () => {
+$("btnConnect").onclick = () => pickAndConnect(false);
+$("btnAll").onclick = () => pickAndConnect(true);
+function showErr(m){ const b = $("errBox"); b.style.display = m ? "block" : "none"; b.textContent = m || ""; }
+async function pickAndConnect(all){
+  showErr("");
   if (device && device.gatt && device.gatt.connected){ device.gatt.disconnect(); return; }
-  if (!hasBle){ alertBox("Bluetooth isn't available in this browser. On iPhone use the Bluefy app."); return; }
+  if (!hasBle){ showErr("Bluetooth isn't available in this browser. On iPhone, open this page in the Bluefy app."); return; }
   stopDemo();
   try {
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [UUID.svc] }, { namePrefix: "SharpGuide" }],
-      optionalServices: [UUID.svc],
-    });
+    device = await navigator.bluetooth.requestDevice(all
+      ? { acceptAllDevices: true, optionalServices: [UUID.svc] }
+      : { filters: [{ services: [UUID.svc] }], optionalServices: [UUID.svc] });
     device.addEventListener("gattserverdisconnected", onDisconnect);
     await connectGatt();
-  } catch (e) { log("connect error:", e.message || e); setConn(false, e.message || String(e)); }
-};
+  } catch (e) {
+    const m = (e && (e.name ? e.name + ": " : "") + (e.message || e)) || String(e);
+    log("connect error:", m); setConn(false, "");
+    showErr(/cancel/i.test(m) ? "No device chosen. If SharpGuide wasn't in the list, tap \"Show all Bluetooth devices\". Make sure nRF Connect is disconnected and the stick's screen is on."
+      : "Couldn't connect — " + m);
+  }
+}
 
 async function connectGatt(){
   setConn(false, "Connecting…");
   const server = await device.gatt.connect();
-  const svc = await server.getPrimaryService(UUID.svc);
+  let svc;
+  try { svc = await server.getPrimaryService(UUID.svc); }
+  catch(e){ device.gatt.disconnect(); throw new Error(`"${device.name || "That device"}" isn't a SharpGuide stick running firmware 1.2.0 or later.`); }
   chr.live = await svc.getCharacteristic(UUID.live);
   chr.settings = await svc.getCharacteristic(UUID.settings);
   try { chr.info = await svc.getCharacteristic(UUID.info); } catch(e){}
