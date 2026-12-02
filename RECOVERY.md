@@ -32,7 +32,7 @@ Open the SharpGuide page in Bluefy and tap **Connect to stick**. The firmware ve
 
 | What the page said | What to do |
 |---|---|
-| The stick said no / nobody pressed A | Press **button A** (the big front button) when the stick shows **UPDATE FIRMWARE?**. You have 20 seconds. |
+| The stick said no / nobody pressed A | Press **button A** (the thin blue button on the front, below the screen) when the stick shows **UPDATE FIRMWARE?**. You have 20 seconds. |
 | Battery too low | Plug the stick into USB power. |
 | Connection dropped | Keep the phone right next to the stick and keep the page on screen. Don't lock the phone or switch apps. |
 | Wrong board / wrong chip | Use the build for your board (S3, Plus or Plus2). |

@@ -191,7 +191,7 @@
     <div class="what">Press button A on the stick now</div>
     <div class="big" id="cdNum">20</div>
     <div>seconds left · the stick shows “UPDATE FIRMWARE?”</div>
-    <figure class="btnfig"><img src="stick-buttons.svg?v=0.7.2" alt="" width="300" height="250"><figcaption>A = the big button on the front · B = the side button · power = the button on the left side</figcaption></figure>
+    <figure class="btnfig"><img src="stick-buttons.svg?v=0.7.3" alt="" width="300" height="250"><figcaption>A = the thin blue button on the front, below the screen · B = the button on the right side · power = the button on the left side</figcaption></figure>
   </div>
   <div id="stickSim">
     <div class="muted" style="margin-bottom:6px">Pretend stick screen</div>
@@ -221,7 +221,7 @@
       <li data-i18n-html><b>Reconnect and check the version.</b> If it's still the old version, the stick is fine. Just try the update again, and press <b>A</b> on the stick when it asks.</li>
       <li data-i18n-html><b>Won't start at all?</b> Put your <b>last good firmware</b> back over USB from a computer (Chrome or Edge, using Espressif's ESP Tool). You don't need the project's default firmware for this.</li>
     </ol>
-    <figure class="btnfig"><img src="stick-buttons.svg?v=0.7.2" alt="" width="300" height="250"><figcaption>A = the big button on the front · B = the side button · power = the button on the left side</figcaption></figure>
+    <figure class="btnfig"><img src="stick-buttons.svg?v=0.7.3" alt="" width="300" height="250"><figcaption>A = the thin blue button on the front, below the screen · B = the button on the right side · power = the button on the left side</figcaption></figure>
     <div id="helpGood" class="good" style="margin:8px 0"></div>
     <a class="btn" id="helpDocs" target="_blank" rel="noopener" style="background:var(--accent);color:#1a1300">Detailed directions: restore over USB ↗</a>
     <div class="row" style="margin-top:8px">
@@ -464,14 +464,14 @@ function fill(tpl, prm){
 core.fw = { OTA: OTA, fill: fill, nameVersion: nameVersion, githubSource: githubSource, pagesRepo: pagesRepo, nameMatchesBoard: nameMatchesBoard, BOARD_NAME: BOARD_NAME, crc32: crc32, findTags: findTags, parseImage: parseImage, prepare: prepare,
             cmpVer: cmpVer, parseInfo: parseInfo, fmtKB: fmtKB, hex8: hex8,
             beginCmd: beginCmd, endCmd: endCmd, abortCmd: abortCmd, statusText: statusText };
-core.UPDATE_PAGE_VERSION = "0.7.2";
+core.UPDATE_PAGE_VERSION = "0.7.3";
 if (typeof module !== "undefined" && module.exports) module.exports = core;
 if (typeof window !== "undefined") window.SharpGuideCore = core;
 })();
 </script>
 
-<script src="lang-he.js?v=0.7.2"></script>
-<script src="i18n.js?v=0.7.2"></script>
+<script src="lang-he.js?v=0.7.3"></script>
+<script src="i18n.js?v=0.7.3"></script>
 <script>
 "use strict";
 if (typeof document !== "undefined") (function(){
