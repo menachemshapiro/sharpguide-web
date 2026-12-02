@@ -145,6 +145,7 @@ Files: `index.html` (main page), `update.html` (firmware update), `i18n.js` + `l
 | 0.6.2 | "What to do if an update fails" pop-up with the last known good firmware, and a detailed USB recovery guide (RECOVERY.md) that restores your last good build, not the project's default. Log text no longer mentions Claude |
 | 0.7.0 | English / Hebrew (עברית) on both pages: EN / עב switch next to the version, right-to-left layout, English kept for commands, file names and the stick's own screen words; Hebrew recovery guide |
 | 0.7.1 | Hebrew says המכשיר ("the device") instead of המקל; button diagram (A, B, power) on both pages; to-do: Hebrew on the stick itself |
+| 0.7.2 | Button diagram fixed: power button on the left side level with A; screen reading drawn sideways (landscape) like on the stick |
 
 Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
 
