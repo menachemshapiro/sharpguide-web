@@ -70,6 +70,20 @@
   nav button{flex:1;background:transparent;border-radius:0;padding:14px 0;color:var(--dim)}
   nav button.sel{color:var(--accent)}
   section{display:none} section.sel{display:block}
+  /* in-use (focus) mode */
+  #focus{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;
+         text-align:center;background:var(--none);transition:background .12s;color:#fff;
+         padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);user-select:none;-webkit-user-select:none}
+  body.focus #focus{display:flex}
+  body.focus{overflow:hidden}
+  #focus .fState{font-size:18px;font-weight:600;opacity:.85;letter-spacing:.05em}
+  #focus .fAngle{font-size:min(30vw,36vh);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;margin:2vh 0}
+  #focus .fTarget{font-size:min(6vw,5vh);opacity:.9}
+  #focus .fHint{font-size:min(10vw,8vh);font-weight:800;margin-top:3vh;min-height:1.2em}
+  #focus .fFoot{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);left:0;right:0;font-size:16px;opacity:.85;font-variant-numeric:tabular-nums}
+  #focus .fExit{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;background:rgba(0,0,0,.25);color:#fff;
+                width:44px;height:44px;border-radius:22px;padding:0;font-size:22px}
+  #focus .fRec{position:absolute;top:calc(env(safe-area-inset-top) + 20px);left:16px;font-weight:700;font-size:15px}
   .rec{color:var(--red);font-weight:700}
   pre{white-space:pre-wrap;font-size:12px;color:var(--dim)}
 </style>
@@ -115,6 +129,7 @@
     <div class="sub" id="targetTxt">Target --° ±-</div>
     <div class="hint" id="hintTxt"></div>
   </div>
+  <button class="primary" id="btnFocus" style="width:100%;margin-top:10px">⛶ In-use mode (full screen)</button>
   <svg id="gauge" viewBox="0 0 300 46" preserveAspectRatio="none"></svg>
   <div class="stats">
     <div class="stat"><b id="sA">0</b><span>Strokes A</span></div>
@@ -177,6 +192,16 @@
   <div class="card"><pre id="log"></pre></div>
 </section>
 
+<div id="focus">
+  <button class="fExit" id="btnFocusExit" aria-label="Exit">✕</button>
+  <div class="fRec" id="fRec"></div>
+  <div class="fState" id="fState">NOT CONNECTED</div>
+  <div class="fAngle" id="fAngle">--°</div>
+  <div class="fTarget" id="fTarget">Target --°</div>
+  <div class="fHint" id="fHint"></div>
+  <div class="fFoot" id="fFoot">Double-tap anywhere or ✕ to exit</div>
+</div>
+
 <nav>
   <button data-tab="live" class="sel">Live</button>
   <button data-tab="settings">Settings</button>
@@ -187,7 +212,7 @@
 <script>
 (function () {
 "use strict";
-const PAGE_VERSION = "0.3.2";   // bump on every change so we can tell which page is running
+const PAGE_VERSION = "0.4.0";   // bump on every change so we can tell which page is running
 /* ===== Protocol (docs/companion-protocol.md, v1) ===== */
 const BASE = "-0b1e-4a6c-9d2e-6b6e69666521";
 const UUID = {
@@ -409,6 +434,7 @@ async function connectGatt(){
   log("connected", device.name || "");
 }
 function onDisconnect(){
+  if (document.body.classList.contains("focus")) renderFocus(null);
   setConn(false, "Disconnected");
   log("disconnected");
   if (session) $("recSub").textContent = "Connection lost — still recording, reconnect to continue.";
@@ -432,6 +458,54 @@ function onLive(dv){
   if (session) record(p);
 }
 function fmt(a, tenths){ return a === null ? "--" : (tenths ? a.toFixed(1) : Math.round(a).toString()); }
+/* ===== in-use (full screen) mode ===== */
+let wakeLock = null;
+async function keepAwake(on){
+  try {
+    if (on && navigator.wakeLock && !wakeLock){
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+      log("screen wake lock on");
+    } else if (!on && wakeLock){ await wakeLock.release(); wakeLock = null; }
+    else if (on && !navigator.wakeLock) log("wake lock not supported — set Auto-Lock to Never while sharpening");
+  } catch (e){ log("wake lock failed:", e.message); }
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && document.body.classList.contains("focus")) keepAwake(true);
+});
+function enterFocus(){
+  document.body.classList.add("focus");
+  renderFocus(last && (device && device.gatt && device.gatt.connected || demoTimer) ? last : null);
+  keepAwake(true);
+}
+function exitFocus(){ document.body.classList.remove("focus"); keepAwake(false); }
+$("btnFocus").onclick = enterFocus;
+$("btnFocusExit").onclick = e => { e.stopPropagation(); exitFocus(); };
+let lastTap = 0;
+$("focus").addEventListener("touchend", e => {
+  const now = Date.now();
+  if (now - lastTap < 350){ e.preventDefault(); exitFocus(); }
+  lastTap = now;
+});
+$("focus").addEventListener("dblclick", exitFocus);
+function renderFocus(p){
+  $("fRec").textContent = session ? "● REC" : "";
+  if (!p){
+    $("focus").style.background = COLORS[255];
+    $("fState").textContent = "NOT CONNECTED";
+    $("fAngle").textContent = "--°";
+    $("fTarget").textContent = "Exit and tap Connect";
+    $("fHint").textContent = ""; $("fFoot").textContent = "Double-tap anywhere or ✕ to exit";
+    return;
+  }
+  const tenths = !!(p.flags & 4);
+  $("focus").style.background = COLORS[p.color] || COLORS[255];
+  $("fState").textContent = p.state === 4 ? "" : (STATES[p.state] || "");
+  $("fAngle").textContent = p.angle === null ? "--°" : (tenths ? p.angle.toFixed(1) : Math.round(p.angle)) + "°";
+  $("fTarget").textContent = "Target " + (tenths ? p.target.toFixed(1) : Math.round(p.target)) + "° ±" + TOL_DEG[p.tol] + "°";
+  $("fHint").textContent = p.color === 1 ? "▲ RAISE" : p.color === 2 ? "▼ LOWER" : p.color === 0 ? "✓" : "";
+  $("fFoot").textContent = "Side " + (p.side ? "B" : "A") + "   ·   Strokes A " + p.strokesA + " · B " + p.strokesB;
+}
 function renderLive(p){
   const tenths = !!(p.flags & 4);
   $("tile").style.background = COLORS[p.color] || COLORS[255];
@@ -445,6 +519,7 @@ function renderLive(p){
   $("batTxt").textContent = (p.battery < 0 ? "?" : "▮".repeat(p.battery) + "▯".repeat(4 - p.battery)) + (p.flags & 8 ? "⚡" : "");
   $("flagTxt").textContent = [(p.flags&1)?"🔔":"", (p.flags&2)?"S":"", tenths?".0":""].join(" ").trim() || "–";
   drawGauge(p);
+  if (document.body.classList.contains("focus")) renderFocus(p);
 }
 function drawGauge(p){
   const g = $("gauge"), span = 10, W = 300;
