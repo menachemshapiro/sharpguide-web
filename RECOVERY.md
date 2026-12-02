@@ -1,5 +1,7 @@
 # If a firmware update fails
 
+[עברית](RECOVERY.he.md)
+
 **Short version: your stick almost certainly still works.** A Bluetooth update writes the new firmware to a *spare* area of the stick's memory. The stick only switches to it after the whole file has arrived and passed its checks. If anything goes wrong before that (connection drops, phone locks, data corrupted, you cancel), the old firmware is untouched and keeps running.
 
 Work down this list and stop as soon as the stick is back.

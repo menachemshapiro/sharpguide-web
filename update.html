@@ -60,7 +60,7 @@
   .seg button{flex:1;background:transparent;padding:9px 4px;font-size:14px}
   .seg button.sel{background:var(--accent);color:#1a1300}
   .ghfile{display:flex;width:100%;text-align:left;margin-top:6px;gap:8px;align-items:center;font-weight:500;font-size:14px}
-  .ghfile .sz{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap}
+  .ghfile .sz{margin-inline-start:auto;color:var(--dim);font-size:12px;white-space:nowrap}
   .ghfile.match{border:1px solid var(--accent)}
   #stickSim{display:none;background:#000;border:2px solid #444;border-radius:14px;padding:12px;text-align:center;margin-top:10px}
   #stickSim .scr{font:700 15px ui-monospace,Menlo,monospace;color:#fff;min-height:44px;white-space:pre-line}
@@ -69,10 +69,21 @@
   #helpModal.on{display:flex}
   #helpModal .box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;max-width:520px;width:100%}
   #helpModal h3{margin:0 0 8px;font-size:19px}
-  #helpModal ol{padding-left:22px;margin:8px 0}
+  #helpModal ol{padding-inline-start:22px;padding-left:0;margin:8px 0}
+  html[dir=ltr] #helpModal ol{padding-left:22px}
   #helpModal li{margin:8px 0;font-size:15px}
   a.btn{display:block;text-align:center;text-decoration:none;font-weight:600;border-radius:10px;padding:12px 14px;background:#2b333d;color:var(--text)}
-  pre{white-space:pre-wrap;font-size:12px;color:var(--dim);max-height:360px;overflow:auto}
+  /* header: language switch + version stay in the top-right corner in both languages */
+  h1.hdr{position:relative;padding-right:122px;min-height:30px}
+  h1.hdr .corner{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;gap:6px;align-items:center;direction:ltr}
+  h1.hdr .ver{font-size:12px;font-weight:600;color:var(--accent);background:#2b333d;padding:3px 8px;border-radius:999px}
+  #langSel{font-size:13px;font-weight:600;padding:4px 6px;border-radius:8px;background:#2b333d;color:var(--text)}
+  /* right-to-left (Hebrew) */
+  html[dir=rtl] .back-arrow{display:inline-block;transform:scaleX(-1)}
+  html[dir=rtl] .sw i:before{left:auto;right:3px}
+  html[dir=rtl] .sw input:checked + i:before{transform:translateX(-20px)}
+  code,.ltr,input[type=url],#simScr{direction:ltr;unicode-bidi:isolate}
+  pre{direction:ltr;text-align:left;unicode-bidi:isolate;white-space:pre-wrap;font-size:12px;color:var(--dim);max-height:360px;overflow:auto}
 </style>
 </head>
 <body>
@@ -91,10 +102,11 @@
   }, 1500);
 </script>
 
-<h1><span class="dot" id="connDot"></span> Firmware update <span class="muted" id="devName"></span><span id="pageVer" style="margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);background:#2b333d;padding:3px 8px;border-radius:999px"></span></h1>
-<div class="row" style="margin:-4px 0 10px"><a href="index.html" id="backLink">← Back to SharpGuide</a></div>
+<h1 class="hdr"><span class="dot" id="connDot"></span> <span>Firmware update</span> <span class="muted" id="devName"></span>
+  <span class="corner" translate="no"><select id="langSel" aria-label="Language / שפה"><option value="en">EN</option><option value="he">עב</option></select><span id="pageVer" class="ver"></span></span></h1>
+<div class="row" style="margin:-4px 0 10px"><a href="index.html" id="backLink"><span class="back-arrow">←</span> Back to SharpGuide</a></div>
 
-<div id="noBle" class="warn" style="display:none;margin-bottom:10px">
+<div id="noBle" class="warn" style="display:none;margin-bottom:10px" data-i18n-html>
   This browser can't use Bluetooth. On iPhone, open this page in the free <b>Bluefy – Web BLE Browser</b> app.
   You can still try <b>Demo</b> here.
 </div>
@@ -149,7 +161,7 @@
   <div class="row" id="demoFileRow" style="display:none;margin-top:8px">
     <button class="grow" id="btnDemoFile">Use a made-up demo firmware file</button>
   </div>
-  <div class="muted" style="margin-top:8px">Use a SharpGuide <b>1.2.0 or later</b> build for your board: either <code>firmware.bin</code> or the full USB-installer file <code>sharpening-guide-&lt;board&gt;-v&lt;version&gt;.bin</code>. Older builds (1.1.2 and before) can't be installed over Bluetooth.</div>
+  <div class="muted" style="margin-top:8px" data-i18n-html>Use a SharpGuide <b>1.2.0 or later</b> build for your board: either <code>firmware.bin</code> or the full USB-installer file <code>sharpening-guide-&lt;board&gt;-v&lt;version&gt;.bin</code>. Older builds (1.1.2 and before) can't be installed over Bluetooth.</div>
   <div id="fileName" style="margin-top:10px;font-weight:600"></div>
   <ul class="checks" id="checks"></ul>
 </div>
@@ -200,10 +212,10 @@
     <h3 id="helpTitle">If the update fails</h3>
     <div id="helpIntro" style="font-size:15px">Your stick almost certainly still works. An update is written to a spare area, and the stick only switches to it after the whole file has arrived and checked out. Otherwise it keeps its old firmware.</div>
     <ol>
-      <li><b>Wait 15 seconds.</b> The stick restarts by itself (it may show “UPDATE FAILED · Old firmware kept”).</li>
-      <li><b>Screen dark?</b> Press the <b>power button</b> on the left side of the stick once. Still dark: plug it into USB power for 15 minutes and try again.</li>
-      <li><b>Reconnect and check the version.</b> If it's still the old version, the stick is fine. Just try the update again, and press <b>A</b> on the stick when it asks.</li>
-      <li><b>Won't start at all?</b> Put your <b>last good firmware</b> back over USB from a computer (Chrome or Edge, using Espressif's ESP Tool). You don't need the project's default firmware for this.</li>
+      <li data-i18n-html><b>Wait 15 seconds.</b> The stick restarts by itself (it may show “UPDATE FAILED · Old firmware kept”).</li>
+      <li data-i18n-html><b>Screen dark?</b> Press the <b>power button</b> on the left side of the stick once. Still dark: plug it into USB power for 15 minutes and try again.</li>
+      <li data-i18n-html><b>Reconnect and check the version.</b> If it's still the old version, the stick is fine. Just try the update again, and press <b>A</b> on the stick when it asks.</li>
+      <li data-i18n-html><b>Won't start at all?</b> Put your <b>last good firmware</b> back over USB from a computer (Chrome or Edge, using Espressif's ESP Tool). You don't need the project's default firmware for this.</li>
     </ol>
     <div id="helpGood" class="good" style="margin:8px 0"></div>
     <a class="btn" id="helpDocs" target="_blank" rel="noopener" style="background:var(--accent);color:#1a1300">Detailed directions: restore over USB ↗</a>
@@ -226,7 +238,7 @@
     <button class="grow" id="btnPrevLog">Copy log from the previous update attempt</button>
   </div>
   <div class="toggle"><span>Log every data packet (very long)</span><label class="sw"><input type="checkbox" id="fVerbose"><i></i></label></div>
-  <div class="muted">If something goes wrong, tap <b>Copy log</b> and paste it wherever you need it.</div>
+  <div class="muted" data-i18n-html>If something goes wrong, tap <b>Copy log</b> and paste it wherever you need it.</div>
   <pre id="log"></pre>
 </div>
 
@@ -326,33 +338,33 @@ function hex8(n){ return ("00000000" + (n >>> 0).toString(16)).slice(-8); }
    Returns { image, board, version, crc, checks:[{lvl:"ok"|"warn"|"bad", t, d}], blocked, shaEnd } */
 function prepare(raw, stick){
   var checks = [], res = { image: null, board: null, version: null, crc: null, checks: checks, blocked: false, shaEnd: 0, merged: false, sameVersion: false };
-  function add(lvl, t, d){ checks.push({ lvl: lvl, t: t, d: d || "" }); if (lvl === "bad") res.blocked = true; }
-  if (raw.length < OTA.MIN_SIZE){ add("bad", "File size " + fmtKB(raw.length) + ": too small", "SharpGuide builds are about 500–600 KB. This can't be a firmware file (or the download was cut off)."); return res; }
-  if (raw.length > OTA.MAX_SIZE){ add("bad", "File size " + fmtKB(raw.length) + ": too big", "That's bigger than the stick's whole memory. Wrong file?"); return res; }
+  function add(lvl, t, d, prm){ checks.push({ lvl: lvl, t: t, d: d || "", p: prm || null }); if (lvl === "bad") res.blocked = true; }
+  if (raw.length < OTA.MIN_SIZE){ add("bad", "File size {size}: too small", "SharpGuide builds are about 500–600 KB. This can't be a firmware file (or the download was cut off).", { size: fmtKB(raw.length) }); return res; }
+  if (raw.length > OTA.MAX_SIZE){ add("bad", "File size {size}: too big", "That's bigger than the stick's whole memory. Wrong file?", { size: fmtKB(raw.length) }); return res; }
   var img = raw;
   if (raw.length > 0x8001 && raw[0x8000] === 0xAA && raw[0x8001] === 0x50){
     res.merged = true;
     img = raw.subarray(OTA.MERGED_APP_OFFSET);
-    add("ok", "Full USB-installer file", "Only the firmware part (from 0x10000, " + fmtKB(img.length) + ") will be sent; the rest is for USB installs.");
+    add("ok", "Full USB-installer file", "Only the firmware part (from 0x10000, {size}) will be sent; the rest is for USB installs.", { size: fmtKB(img.length) });
   }
   var p = parseImage(img);
   if (!p.ok){
     if (p.err === "magic" || p.err === "short") add("bad", "Not a firmware file", "The file doesn't start like an ESP32 firmware image (first byte must be 0xE9).");
     else if (p.err === "truncated") add("bad", "File is incomplete", "The file ends early, probably a cut-off download. Download it again.");
-    else add("bad", "Firmware file is damaged", "Its header doesn't make sense (" + p.err + ").");
+    else add("bad", "Firmware file is damaged", "Its header doesn't make sense ({err}).", { err: p.err });
     return res;
   }
   if (!p.csOk){ add("bad", "File is corrupted", "Its built-in checksum doesn't match. Download it again."); return res; }
   if (p.imageLen < img.length){
     var extra = img.subarray(p.imageLen), allFF = true;
     for (var i = 0; i < extra.length; i++) if (extra[i] !== 0xFF){ allFF = false; break; }
-    if (!allFF){ add("bad", "Unexpected data after the firmware", (img.length - p.imageLen) + " extra bytes at the end. This isn't a normal build."); return res; }
+    if (!allFF){ add("bad", "Unexpected data after the firmware", "{n} extra bytes at the end. This isn't a normal build.", { n: img.length - p.imageLen }); return res; }
     img = img.subarray(0, p.imageLen);
   }
   res.image = img; res.shaEnd = p.hashAppended ? p.shaEnd : 0;
   var size = img.length;
-  if (size > OTA.WARN_SIZE) add("warn", "Size " + fmtKB(size) + " (large)", "Bigger than usual. If it doesn't fit, the stick will refuse it and nothing changes.");
-  else add("ok", "Size " + fmtKB(size), "A normal size for a SharpGuide build.");
+  if (size > OTA.WARN_SIZE) add("warn", "Size {size} (large)", "Bigger than usual. If it doesn't fit, the stick will refuse it and nothing changes.", { size: fmtKB(size) });
+  else add("ok", "Size {size}", "A normal size for a SharpGuide build.", { size: fmtKB(size) });
 
   var boards = findTags(img, "SG-BOARD:"), fwTags = findTags(img, "SG-FW:");
   res.version = fwTags.length ? fwTags[0] : null;
@@ -361,26 +373,28 @@ function prepare(raw, stick){
   } else {
     var b0 = boards[0].toUpperCase(), same = boards.every(function (b){ return b.toUpperCase() === b0; });
     res.board = b0;
-    if (!same) add("bad", "File has conflicting board tags", boards.join(", "));
-    else if (!stick || !stick.board) add("warn", "Built for " + (BOARD_NAME[b0] || b0), "Connect the stick to check it matches.");
-    else if (stick.board.toUpperCase() !== b0) add("bad", "Wrong board: file is for " + (BOARD_NAME[b0] || b0), "Your stick is a " + (BOARD_NAME[stick.board.toUpperCase()] || stick.board) + ". Pick the " + (BOARD_NAME[stick.board.toUpperCase()] || stick.board) + " build.");
-    else add("ok", "Right board: " + (BOARD_NAME[b0] || b0), "Matches the stick.");
+    var fileB = BOARD_NAME[b0] || b0, stickB = stick && stick.board ? (BOARD_NAME[stick.board.toUpperCase()] || stick.board) : "";
+    if (!same) add("bad", "File has conflicting board tags", "{tags}", { tags: boards.join(", ") });
+    else if (!stick || !stick.board) add("warn", "Built for {board}", "Connect the stick to check it matches.", { board: fileB });
+    else if (stick.board.toUpperCase() !== b0) add("bad", "Wrong board: file is for {board}", "Your stick is a {stick}. Pick the {stick} build.", { board: fileB, stick: stickB });
+    else add("ok", "Right board: {board}", "Matches the stick.", { board: fileB });
   }
   var chipWant = stick && stick.board ? BOARD_CHIP[stick.board.toUpperCase()] : (res.board ? BOARD_CHIP[res.board] : undefined);
-  if (chipWant !== undefined && p.chip !== chipWant) add("bad", "Wrong chip: " + (CHIP_NAME[p.chip] || "chip id " + p.chip), "The stick needs " + CHIP_NAME[chipWant] + ".");
-  else add("ok", "Chip: " + (CHIP_NAME[p.chip] || "chip id " + p.chip), "");
+  var chipName = CHIP_NAME[p.chip] || "chip id " + p.chip;
+  if (chipWant !== undefined && p.chip !== chipWant) add("bad", "Wrong chip: {chip}", "The stick needs {want}.", { chip: chipName, want: CHIP_NAME[chipWant] });
+  else add("ok", "Chip: {chip}", "", { chip: chipName });
 
   if (!res.version) add("warn", "Version unknown", "The file has no SG-FW version tag.");
-  else if (!stick || !stick.fw) add("ok", "Version " + res.version, "");
+  else if (!stick || !stick.fw) add("ok", "Version {v}", "", { v: res.version });
   else {
-    var c = cmpVer(res.version, stick.fw);
-    if (c > 0) add("ok", "Version " + stick.fw + " → " + res.version, "Newer than what the stick runs now.");
-    else if (c === 0 && res.version === stick.fw){ res.sameVersion = true; add("warn", "Same version as the stick (" + res.version + ")", "Won't update, because the stick already runs this version. To reinstall it anyway, turn on the override in step 3."); }
-    else if (c === 0) add("warn", "Version " + stick.fw + " → " + res.version, "Same version number, different build label.");
-    else add("warn", "Older version: " + stick.fw + " → " + res.version, "This goes back to an older firmware. Fine if that's what you want.");
+    var c = cmpVer(res.version, stick.fw), vp = { from: stick.fw, to: res.version, v: res.version };
+    if (c > 0) add("ok", "Version {from} → {to}", "Newer than what the stick runs now.", vp);
+    else if (c === 0 && res.version === stick.fw){ res.sameVersion = true; add("warn", "Same version as the stick ({v})", "Won't update, because the stick already runs this version. To reinstall it anyway, turn on the override in step 3.", vp); }
+    else if (c === 0) add("warn", "Version {from} → {to}", "Same version number, different build label.", vp);
+    else add("warn", "Older version: {from} → {to}", "This goes back to an older firmware. Fine if that's what you want.", vp);
   }
   res.crc = crc32(img);
-  add("ok", "CRC-32 " + hex8(res.crc), "Sent to the stick at the end so it can check every byte arrived.");
+  add("ok", "CRC-32 {crc}", "Sent to the stick at the end so it can check every byte arrived.", { crc: hex8(res.crc) });
   return res;
 }
 
@@ -402,7 +416,7 @@ function statusText(cmd, st){
     if (st === 3) return "The data didn't arrive intact: the size or CRC check failed on the stick.";
     if (st === 4) return "The stick says this firmware isn't for its board or chip.";
   }
-  return "The stick answered with error code " + st + ".";
+  return "The stick answered with error code {code}.";
 }
 
 /* Turn a GitHub link into something a web page may download.
@@ -437,23 +451,41 @@ function nameVersion(name){
   return m ? m[1] : "0";
 }
 
-core.fw = { OTA: OTA, nameVersion: nameVersion, githubSource: githubSource, pagesRepo: pagesRepo, nameMatchesBoard: nameMatchesBoard, BOARD_NAME: BOARD_NAME, crc32: crc32, findTags: findTags, parseImage: parseImage, prepare: prepare,
+/* English text with {name} slots filled (the page's translator does the same in the chosen language) */
+function fill(tpl, prm){
+  return String(tpl).replace(/\{(\w+)\}/g, function (m, n){ return prm && Object.prototype.hasOwnProperty.call(prm, n) ? String(prm[n]) : m; });
+}
+
+core.fw = { OTA: OTA, fill: fill, nameVersion: nameVersion, githubSource: githubSource, pagesRepo: pagesRepo, nameMatchesBoard: nameMatchesBoard, BOARD_NAME: BOARD_NAME, crc32: crc32, findTags: findTags, parseImage: parseImage, prepare: prepare,
             cmpVer: cmpVer, parseInfo: parseInfo, fmtKB: fmtKB, hex8: hex8,
             beginCmd: beginCmd, endCmd: endCmd, abortCmd: abortCmd, statusText: statusText };
-core.UPDATE_PAGE_VERSION = "0.6.2";
+core.UPDATE_PAGE_VERSION = "0.7.0";
 if (typeof module !== "undefined" && module.exports) module.exports = core;
 if (typeof window !== "undefined") window.SharpGuideCore = core;
 })();
 </script>
 
+<script src="lang-he.js?v=0.7.0"></script>
+<script src="i18n.js?v=0.7.0"></script>
 <script>
 "use strict";
 if (typeof document !== "undefined") (function(){
 if (!window.SharpGuideCore || !window.SharpGuideCore.fw){ window.onerror("Core script did not load (see error above)", "", "?", "?"); return; }
 var FW = window.SharpGuideCore.fw, OTA = FW.OTA, PAGE_VERSION = window.SharpGuideCore.UPDATE_PAGE_VERSION;
+/* Translator (i18n.js). If it failed to load, everything stays English. */
+var I18N = window.SharpGuideCore.i18n || { t: function (k, p){ return EN({ k: k, p: p }); }, msg: function (m){ return EN(m); },
+  init: function (){ return "en"; }, onChange: function (){}, lang: function (){ return "en"; },
+  date: function (d){ return new Date(d).toLocaleDateString(); }, dateTime: function (d){ return new Date(d).toLocaleString(); } };
+var T = I18N.t;
+function M(k, p){ return { k: k, p: p || null }; }                       // a message: English template + values
+function EN(m){                                                         // English text, for the log
+  if (!m || typeof m !== "object") return String(m === undefined || m === null ? "" : m);
+  const p = {}; Object.keys(m.p || {}).forEach(k => { p[k] = EN(m.p[k]); });
+  return FW.fill(m.k, p);
+}
 try {
 const $ = id => document.getElementById(id);
-
+I18N.init();                              // translate the page's fixed text and set left-to-right / right-to-left
 let busy = false, cancelWanted = false;   // declared first: log() reads busy
 
 /* ===== log (same format as the main page's Log tab) ===== */
@@ -480,14 +512,14 @@ function saveLog(){
   try { localStorage.setItem("sharpguide.fwlog", JSON.stringify({ t: Date.now(), text: logText().split("\n").slice(-1500).join("\n") })); } catch(e){}
 }
 async function copyText(txt, btn, label){
-  try { await navigator.clipboard.writeText(txt); btn.textContent = "Copied ✓"; }
+  try { await navigator.clipboard.writeText(txt); btn.textContent = T("Copied ✓"); }
   catch(e){
     const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta);
     ta.select(); ta.setSelectionRange(0, txt.length);
     let ok = false; try { ok = document.execCommand("copy"); } catch(e2){}
-    ta.remove(); btn.textContent = ok ? "Copied ✓" : "Copy failed — use Share";
+    ta.remove(); btn.textContent = ok ? T("Copied ✓") : T("Copy failed — use Share");
   }
-  setTimeout(() => { btn.textContent = label; }, 2500);
+  setTimeout(() => { btn.textContent = typeof label === "function" ? label() : T(label); }, 2500);
 }
 $("btnCopyLog").onclick = () => copyText(logText(), $("btnCopyLog"), "Copy log");
 $("btnShareLog").onclick = async () => {
@@ -501,8 +533,10 @@ try {
   const prev = JSON.parse(localStorage.getItem("sharpguide.fwlog") || "null");
   if (prev && prev.text){
     $("prevLogRow").style.display = "flex";
-    $("btnPrevLog").textContent = "Copy log from the previous update attempt (" + new Date(prev.t).toLocaleString() + ")";
-    $("btnPrevLog").onclick = () => copyText(prev.text, $("btnPrevLog"), "Copy log from the previous update attempt");
+    const prevLabel = () => T("Copy log from the previous update attempt ({when})", { when: I18N.dateTime(prev.t) });
+    $("btnPrevLog").textContent = prevLabel();
+    I18N.onChange(() => { $("btnPrevLog").textContent = prevLabel(); });
+    $("btnPrevLog").onclick = () => copyText(prev.text, $("btnPrevLog"), prevLabel);
   }
 } catch(e){}
 window.addEventListener("error", e => log("JS ERROR:", e.message, "@" + (e.lineno || "?")));
@@ -558,7 +592,7 @@ document.addEventListener("visibilitychange", () => {
 document.addEventListener("touchend", () => { if (awakeWanted && vid.paused) wake(); }, true);
 window.addEventListener("beforeunload", e => { if (busy){ e.preventDefault(); e.returnValue = ""; } });
 $("backLink").onclick = e => {
-  if (busy && !confirm("An update is running. Leaving now cancels it (the stick keeps its old firmware). Leave anyway?")) { e.preventDefault(); return; }
+  if (busy && !confirm(T("An update is running. Leaving now cancels it (the stick keeps its old firmware). Leave anyway?"))) { e.preventDefault(); return; }
   if (link && link.connected()) link.disconnect();
 };
 
@@ -591,7 +625,9 @@ function makeBleLink(device){
     log("gatt connected; getPrimaryService…");
     let svc;
     try { svc = await server.getPrimaryService(OTA.svc); }
-    catch(e){ log("getPrimaryService failed:", e.name, e.message); L.disconnect(); throw new Error("\"" + (device.name || "That device") + "\" isn't a SharpGuide stick running firmware 1.2.0 or later."); }
+    catch(e){ log("getPrimaryService failed:", e.name, e.message); L.disconnect();
+      const err = new Error("\"" + (device.name || "That device") + "\" isn't a SharpGuide stick running firmware 1.2.0 or later.");
+      err.i18n = M("\"{name}\" isn't a SharpGuide stick running firmware 1.2.0 or later.", { name: device.name || "?" }); throw err; }
     log("service found; getting characteristics…");
     try { L.chr.info = await svc.getCharacteristic(OTA.info); } catch(e){ log("no INFO characteristic"); }
     try { L.chr.live = await svc.getCharacteristic(OTA.live); } catch(e){ log("no LIVE characteristic"); }
@@ -601,7 +637,8 @@ function makeBleLink(device){
     } catch(e){
       log("OTA characteristics missing:", e.name, e.message);
       L.disconnect();
-      throw new Error("This stick's firmware doesn't offer Bluetooth updates (OTA_CTRL / OTA_DATA not found). It needs firmware 1.2.0 or later, installed once over USB.");
+      const err = new Error("This stick's firmware doesn't offer Bluetooth updates (OTA_CTRL / OTA_DATA not found). It needs firmware 1.2.0 or later, installed once over USB.");
+      err.i18n = M(err.message); throw err;
     }
     L.writeKind = L.chr.data.writeValueWithResponse ? "writeValueWithResponse" : "writeValue (no WithResponse in this browser)";
     log("OTA_CTRL + OTA_DATA found; data writes use", L.writeKind, "; chunk", OTA.CHUNK, "bytes");
@@ -761,7 +798,7 @@ async function connect(all){
   if (busy) return;
   showErr("");
   if (link && link.connected()){ link.disconnect(); return; }
-  if (!hasBle){ showErr("Bluetooth isn't available in this browser. On iPhone, open this page in the Bluefy app, or try Demo."); return; }
+  if (!hasBle){ showErr(T("Bluetooth isn't available in this browser. On iPhone, open this page in the Bluefy app, or try Demo.")); return; }
   stopDemo();
   try {
     log("requestDevice", all ? "(all devices)" : "(filter: SharpGuide service)");
@@ -773,7 +810,8 @@ async function connect(all){
   } catch(e){
     const m = (e && (e.name ? e.name + ": " : "") + (e.message || e)) || String(e);
     log("connect error:", m); setConn(false);
-    showErr(/cancel/i.test(m) ? "No device chosen. If SharpGuide wasn't in the list, tap \"Show all Bluetooth devices\". Make sure the stick's screen is on." : "Couldn't connect — " + m);
+    showErr(/cancel/i.test(m) ? T("No device chosen. If SharpGuide wasn't in the list, tap \"Show all Bluetooth devices\". Make sure the stick's screen is on.")
+      : T("Couldn't connect — {why}", { why: e && e.i18n ? I18N.msg(e.i18n) : m }));
   }
 }
 async function openLink(L, name){
@@ -789,20 +827,27 @@ async function openLink(L, name){
   reprep();
   return info;
 }
+let connMsg = "";
+function dispName(n){ return n === "Demo stick" ? T("Demo stick") : (n || ""); }
 function setConn(on, msg){
+  connMsg = on ? "" : (msg || "");
   $("connDot").classList.toggle("on", !!on);
-  $("devName").textContent = on ? (stick && stick.name || "") : (msg || "");
-  $("btnConnect").textContent = on && !demo ? "Disconnect" : "Connect to stick";
+  $("devName").textContent = on ? dispName(stick && stick.name) : T(connMsg);
+  $("btnConnect").textContent = on && !demo ? T("Disconnect") : T("Connect to stick");
   if (!on && !msg) stick = null;
   renderStick();
   refresh();
 }
 function renderStick(){
   const el = $("stickInfo");
-  if (!stick || !link || !link.connected()){ el.textContent = "Not connected."; return; }
-  const bat = stick.bars < 0 ? "battery unknown" : "battery " + "▮".repeat(stick.bars) + "▯".repeat(4 - stick.bars);
-  el.innerHTML = "";
-  el.textContent = (demo ? "Demo stick · " : "") + (FW.BOARD_NAME[stick.board] || stick.board || "board ?") + " · firmware " + (stick.fw || "?") + " · " + bat + (stick.usb ? " ⚡ USB" : "");
+  if (!stick || !link || !link.connected()){ el.textContent = T("Not connected."); return; }
+  const bat = stick.bars < 0 ? T("battery unknown") : T("battery {bars}", { bars: "▮".repeat(stick.bars) + "▯".repeat(4 - stick.bars) });
+  const parts = [];
+  if (demo) parts.push(T("Demo stick"));
+  parts.push(FW.BOARD_NAME[stick.board] || stick.board || "?");
+  parts.push(T("firmware {fw}", { fw: stick.fw || "?" }));
+  parts.push(bat + (stick.usb ? " ⚡ USB" : ""));
+  el.textContent = parts.join(" · ");
 }
 function onLost(){
   setConn(false, "Disconnected");
@@ -813,7 +858,7 @@ function onLost(){
 function startDemo(){
   if (link && link.connected()) link.disconnect();
   demo = true;
-  $("btnDemo").textContent = "Stop demo";
+  $("btnDemo").textContent = T("Stop demo");
   $("demoOpts").style.display = "block"; $("demoFileRow").style.display = "flex";
   openLink(makeDemoLink(), "Demo stick").catch(e => { log("demo connect failed:", e.message); setConn(false); });
 }
@@ -821,7 +866,7 @@ function stopDemo(){
   if (!demo) return;
   if (link && link.connected()) link.disconnect();
   demo = false; link = null;
-  $("btnDemo").textContent = "Demo";
+  $("btnDemo").textContent = T("Demo");
   $("demoOpts").style.display = "none"; $("demoFileRow").style.display = "none";
   setConn(false);
 }
@@ -830,7 +875,7 @@ function stopDemo(){
 /* ===== file ===== */
 $("file").onchange = () => {
   const f = $("file").files[0]; if (!f) return;
-  fileName = f.name; fileFrom = "this phone";
+  fileName = f.name; fileFrom = M("this phone");
   log("file picked:", f.name, f.size + " bytes", f.type || "(no type)");
   const r = new FileReader();
   r.onload = () => { fileBytes = new Uint8Array(r.result); reprep(); };
@@ -839,7 +884,7 @@ $("file").onchange = () => {
 };
 $("btnDemoFile").onclick = async () => {
   fileBytes = await makeDemoImage(demo && stick && stick.board ? stick.board : "S3");
-  fileName = "demo-firmware-" + (stick && stick.board || "S3").toLowerCase() + "-v1.2.1-demo.bin"; fileFrom = "made up for Demo";
+  fileName = "demo-firmware-" + (stick && stick.board || "S3").toLowerCase() + "-v1.2.1-demo.bin"; fileFrom = M("made up for Demo");
   log("demo file made:", fileBytes.length, "bytes");
   reprep();
 };
@@ -858,20 +903,22 @@ const GH_DIR = "firmware";
 $("ghRepoLink").textContent = GH.owner + "/" + GH.repo;
 $("ghRepoLink").href = "https://github.com/" + GH.owner + "/" + GH.repo + "/tree/main/" + GH_DIR;
 try { const u = localStorage.getItem("sharpguide.fwurl"); if (u) $("ghUrl").value = u; } catch(e){}
-let ghListed = false, ghFiles = [];
-function ghStatus(t){ $("ghStatus").textContent = t; if (t) log("github:", t); }
+let ghListed = false, ghFiles = [], ghNoFolder = false;
+let ghLast = null;
+function ghStatus(m, quiet){ ghLast = m; $("ghStatus").textContent = m ? I18N.msg(m) : ""; if (m && !quiet) log("github:", EN(m)); }
 
 async function listGithub(){
   ghListed = true;
   const api = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + GH_DIR;
-  $("ghList").innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">Loading…</div>";
+  $("ghList").innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">" + T("Loading…") + "</div>";
   log("github: GET", api);
   try {
     const r = await fetch(api, { cache: "no-store" });
     log("github: list HTTP", r.status);
-    if (r.status === 404){ $("ghList").innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">No <code>firmware</code> folder in the repo yet. Upload a .bin there on GitHub (Add file → Upload files).</div>"; return; }
-    if (r.status === 403){ throw new Error("GitHub's limit for anonymous requests was reached (60 per hour). Try again later, or paste a link below."); }
-    if (!r.ok) throw new Error("GitHub answered HTTP " + r.status);
+    if (r.status === 404){ ghFiles = []; ghNoFolder = true; renderGhList(); return; }
+    ghNoFolder = false;
+    if (r.status === 403){ const err = new Error("GitHub rate limit"); err.i18n = M("GitHub's limit for anonymous requests was reached (60 per hour). Try again later, or paste a link below."); throw err; }
+    if (!r.ok){ const err = new Error("GitHub answered HTTP " + r.status); err.i18n = M("GitHub answered HTTP {status}", { status: r.status }); throw err; }
     const items = await r.json();
     ghFiles = items.filter(x => x.type === "file" && /\.bin$/i.test(x.name))
       .sort((a, b) => FW.cmpVer(FW.nameVersion(b.name), FW.nameVersion(a.name)) || (a.name < b.name ? -1 : 1));
@@ -880,13 +927,14 @@ async function listGithub(){
   } catch(e){
     log("github: list failed:", e.name, e.message);
     $("ghList").innerHTML = "";
-    ghStatus("Couldn't list the folder: " + e.message);
+    ghStatus(M("Couldn't list the folder: {why}", { why: e.i18n || e.message }));
   }
 }
 function renderGhList(){
   const el = $("ghList");
   if (!ghListed) return;
-  if (!ghFiles.length){ el.innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">No .bin files in the folder yet.</div>"; return; }
+  if (ghNoFolder){ el.innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">" + T("No <code>firmware</code> folder in the repo yet. Upload a .bin there on GitHub (Add file → Upload files).") + "</div>"; return; }
+  if (!ghFiles.length){ el.innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">" + T("No .bin files in the folder yet.") + "</div>"; return; }
   const board = stick && stick.board;
   el.innerHTML = "";
   const mine = ghFiles.filter(f => FW.nameMatchesBoard(f.name, board)), rest = ghFiles.filter(f => !FW.nameMatchesBoard(f.name, board));
@@ -894,7 +942,7 @@ function renderGhList(){
     const b = document.createElement("button");
     const match = FW.nameMatchesBoard(f.name, board);
     b.className = "ghfile" + (match ? " match" : "");
-    b.innerHTML = "<span>⬇︎ " + esc(f.name) + (match ? " <span class=\"muted\">· your board</span>" : "") + "</span><span class=\"sz\">" + FW.fmtKB(f.size) + "</span>";
+    b.innerHTML = "<span><span class=\"ltr\">⬇︎ " + esc(f.name) + "</span>" + (match ? " <span class=\"muted\">· " + T("your board") + "</span>" : "") + "</span><span class=\"sz ltr\">" + FW.fmtKB(f.size) + "</span>";
     b.onclick = () => downloadGhFile(f);
     el.appendChild(b);
   });
@@ -918,7 +966,7 @@ async function fetchBytes(url, opts){
 }
 async function downloadGhFile(f){
   if (busy) return;
-  ghStatus("Downloading " + f.name + "…");
+  ghStatus(M("Downloading {name}…", { name: f.name }));
   let bytes = null, lastErr = null;
   // 1) raw.githubusercontent.com (allows downloads from web pages); 2) this site's own copy on GitHub Pages
   const urls = [f.download_url];
@@ -926,25 +974,26 @@ async function downloadGhFile(f){
   for (let i = 0; i < urls.length && !bytes; i++){
     try { bytes = await fetchBytes(urls[i]); } catch(e){ lastErr = e; log("github: download failed:", e.name, e.message); }
   }
-  if (!bytes){ ghStatus("Download failed: " + (lastErr && lastErr.message) + ". Check your internet connection and try again."); return; }
+  if (!bytes){ ghStatus(M("Download failed: {why}. Check your internet connection and try again.", { why: lastErr && lastErr.message })); return; }
   const sha = await gitBlobSha(bytes);
   if (sha && f.sha && sha !== f.sha){
     log("github: git checksum MISMATCH", sha, "expected", f.sha);
-    ghStatus("The download doesn't match the file on GitHub (it may have just changed, or the download was damaged). Tap Refresh and try again.");
+    ghStatus(M("The download doesn't match the file on GitHub (it may have just changed, or the download was damaged). Tap Refresh and try again."));
     return;
   }
   log("github: git checksum", sha ? (sha === f.sha ? "matches GitHub" : "not compared") : "skipped (no crypto.subtle)");
-  useDownloaded(bytes, f.name, "GitHub · " + GH.owner + "/" + GH.repo + "/" + GH_DIR + (sha === f.sha ? " · download matches GitHub ✓" : ""));
+  const where = GH.owner + "/" + GH.repo + "/" + GH_DIR;
+  useDownloaded(bytes, f.name, sha === f.sha ? M("GitHub · {where} · download matches GitHub ✓", { where: where }) : M("GitHub · {where}", { where: where }));
 }
 $("btnGhUrl").onclick = async () => {
   if (busy) return;
   const link = $("ghUrl").value.trim();
   const src = FW.githubSource(link);
   log("github: link", link, "->", JSON.stringify(src));
-  if (src.kind === "bad"){ ghStatus("That doesn't look like a GitHub link to a file. Open the .bin on GitHub and copy the address from the browser."); return; }
+  if (src.kind === "bad"){ ghStatus(M("That doesn't look like a GitHub link to a file. Open the .bin on GitHub and copy the address from the browser.")); return; }
   try { localStorage.setItem("sharpguide.fwurl", link); } catch(e){}
   const name = decodeURIComponent((src.kind === "release" ? src.name : src.url.split("/").pop()) || "firmware.bin");
-  ghStatus("Downloading " + name + "…");
+  ghStatus(M("Downloading {name}…", { name: name }));
   try {
     let bytes;
     if (src.kind === "url") bytes = await fetchBytes(src.url);
@@ -952,27 +1001,28 @@ $("btnGhUrl").onclick = async () => {
       // Release assets: github.com's own download link can't be read by a web page, so go through the API.
       const rel = await fetch("https://api.github.com/repos/" + src.owner + "/" + src.repo + "/releases/tags/" + encodeURIComponent(src.tag));
       log("github: release HTTP", rel.status);
-      if (!rel.ok) throw new Error(rel.status === 404 ? "release \"" + src.tag + "\" not found (is the repo public?)" : "GitHub answered HTTP " + rel.status);
+      if (!rel.ok){ const err = new Error("release HTTP " + rel.status); err.i18n = rel.status === 404 ? M("release \"{tag}\" not found (is the repo public?)", { tag: src.tag }) : M("GitHub answered HTTP {status}", { status: rel.status }); throw err; }
       const asset = ((await rel.json()).assets || []).filter(a => a.name === src.name)[0];
-      if (!asset) throw new Error("the release has no file named " + src.name);
+      if (!asset){ const err = new Error("no asset " + src.name); err.i18n = M("the release has no file named {name}", { name: src.name }); throw err; }
       try { bytes = await fetchBytes(asset.url, { headers: { Accept: "application/octet-stream" } }); }
-      catch(e){ throw new Error("this browser wasn't allowed to download from a GitHub Release (" + e.message + "). Put the .bin in a folder of the repo instead and paste that file's link"); }
-      if (bytes.length !== asset.size) throw new Error("got " + bytes.length + " bytes, expected " + asset.size);
+      catch(e){ const err = new Error("release download blocked: " + e.message); err.i18n = M("this browser wasn't allowed to download from a GitHub Release ({err}). Put the .bin in a folder of the repo instead and paste that file's link", { err: e.message }); throw err; }
+      if (bytes.length !== asset.size){ const err = new Error("size mismatch"); err.i18n = M("got {got} bytes, expected {want}", { got: bytes.length, want: asset.size }); throw err; }
     }
-    useDownloaded(bytes, name, "GitHub · " + link);
+    useDownloaded(bytes, name, M("GitHub · {where}", { where: link }));
   } catch(e){
     log("github: link download failed:", e.name, e.message);
-    ghStatus("Download failed: " + (e.name === "TypeError" ? "the browser blocked or lost the download (" + e.message + ")" : e.message) + ".");
+    const why = e.i18n ? e.i18n : e.name === "TypeError" ? M("the browser blocked or lost the download ({err})", { err: e.message }) : M("{err}", { err: e.message });
+    ghStatus(M("Download failed: {why}.", { why: why }));
   }
 };
 function useDownloaded(bytes, name, from){
   fileBytes = bytes; fileName = name; fileFrom = from;
   $("file").value = "";
-  ghStatus("Downloaded " + name + " (" + FW.fmtKB(bytes.length) + "). See the checks below.");
-  log("file from GitHub:", name, bytes.length + " bytes", from);
+  ghStatus(M("Downloaded {name} ({size}). See the checks below.", { name: name, size: FW.fmtKB(bytes.length) }));
+  log("file from GitHub:", name, bytes.length + " bytes", EN(from));
   reprep();
 }
-let fileFrom = "";
+let fileFrom = null;          // a message (see M): where the file came from
 try { if (localStorage.getItem("sharpguide.fwsrc") === "github") setTimeout(() => document.querySelector("#srcSeg button[data-src=github]").click(), 0); } catch(e){}
 
 let shaState = { key: null, ok: null };
@@ -982,7 +1032,7 @@ function reprep(){
   const pk = fileName + ":" + fileBytes.length;
   if (pk !== lastPrepKey){ lastPrepKey = pk; $("sameOk").checked = false; }
   prep = FW.prepare(fileBytes, stick && stick.board ? { board: stick.board, fw: stick.fw } : null);
-  log("file check:", prep.checks.map(c => c.lvl + ":" + c.t).join(" | "));
+  log("file check:", prep.checks.map(c => c.lvl + ":" + FW.fill(c.t, c.p)).join(" | "));
   if (prep.image && prep.shaEnd){
     const key = fileName + ":" + prep.image.length + ":" + prep.crc;
     if (shaState.key !== key){
@@ -1005,14 +1055,14 @@ function li(lvl, t, d){
 }
 function esc(s){ return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[c]); }
 function renderChecks(){
-  $("fileName").innerHTML = fileName ? "📄 " + esc(fileName) + (fileFrom ? "<br><span class=\"muted\" style=\"font-weight:400\">from " + esc(fileFrom) + "</span>" : "") : "";
+  $("fileName").innerHTML = fileName ? "📄 <span class=\"ltr\">" + esc(fileName) + "</span>" + (fileFrom ? "<br><span class=\"muted\" style=\"font-weight:400\">" + esc(T("from {from}", { from: fileFrom })) + "</span>" : "") : "";
   if (!prep){ $("checks").innerHTML = ""; return; }
-  let h = prep.checks.map(c => li(c.lvl, c.t, c.d)).join("");
+  let h = prep.checks.map(c => li(c.lvl, T(c.t, c.p), c.d ? T(c.d, c.p) : "")).join("");
   if (prep.image && prep.shaEnd){
-    if (shaState.ok === true) h += li("ok", "Built-in SHA-256 matches", "The file is exactly as it was built.");
-    else if (shaState.ok === false) h += li("bad", "File is corrupted (SHA-256 doesn't match)", "Download it again.");
-    else if (shaState.ok === "na") h += li("warn", "SHA-256 not checked", "This browser can't compute it. The stick checks it anyway before switching.");
-    else h += li("warn", "Checking SHA-256…", "");
+    if (shaState.ok === true) h += li("ok", T("Built-in SHA-256 matches"), T("The file is exactly as it was built."));
+    else if (shaState.ok === false) h += li("bad", T("File is corrupted (SHA-256 doesn't match)"), T("Download it again."));
+    else if (shaState.ok === "na") h += li("warn", T("SHA-256 not checked"), T("This browser can't compute it. The stick checks it anyway before switching."));
+    else h += li("warn", T("Checking SHA-256…"), "");
   }
   $("checks").innerHTML = h;
 }
@@ -1021,34 +1071,35 @@ function renderChecks(){
 function preflight(){
   const items = [], why = [];
   const connected = !!(link && link.connected() && stick);
-  if (!connected){ items.push(["bad", "Stick not connected", "Step 1."]); why.push("connect the stick"); }
+  if (!connected){ items.push(["bad", T("Stick not connected"), T("Step 1.")]); why.push(T("connect the stick")); }
   else {
-    if (!stick.board){ items.push(["bad", "Stick didn't say which board it is", "Reconnect and try again."]); why.push("board unknown"); }
-    if (stick.usb) items.push(["ok", "Stick is on USB power", ""]);
-    else if (stick.bars < 0) items.push(["warn", "Stick battery level unknown", "Plug the stick into USB to be safe."]);
-    else if (stick.bars <= 1){ items.push(["bad", "Stick battery low (" + stick.bars + "/4 bars)", "Plug the stick into USB power. An update takes a few minutes and must not run out of power."]); why.push("charge or plug in the stick"); }
-    else items.push(["ok", "Stick battery " + stick.bars + "/4 bars", ""]);
+    if (!stick.board){ items.push(["bad", T("Stick didn't say which board it is"), T("Reconnect and try again.")]); why.push(T("board unknown")); }
+    if (stick.usb) items.push(["ok", T("Stick is on USB power"), ""]);
+    else if (stick.bars < 0) items.push(["warn", T("Stick battery level unknown"), T("Plug the stick into USB to be safe.")]);
+    else if (stick.bars <= 1){ items.push(["bad", T("Stick battery low ({bars} bars)", { bars: stick.bars + "/4" }), T("Plug the stick into USB power. An update takes a few minutes and must not run out of power.")]); why.push(T("charge or plug in the stick")); }
+    else items.push(["ok", T("Stick battery {bars} bars", { bars: stick.bars + "/4" }), ""]);
   }
   if (phoneBatt){
     const pct = Math.round(phoneBatt.level * 100);
-    if (phoneBatt.level < 0.3 && !phoneBatt.charging){ items.push(["bad", "Phone battery low (" + pct + "%)", "Charge the phone or plug it in first."]); why.push("charge the phone"); }
-    else items.push(["ok", "Phone battery " + pct + "%" + (phoneBatt.charging ? " (charging)" : ""), ""]);
+    if (phoneBatt.level < 0.3 && !phoneBatt.charging){ items.push(["bad", T("Phone battery low ({pct})", { pct: pct + "%" }), T("Charge the phone or plug it in first.")]); why.push(T("charge the phone")); }
+    else items.push(["ok", phoneBatt.charging ? T("Phone battery {pct} (charging)", { pct: pct + "%" }) : T("Phone battery {pct}", { pct: pct + "%" }), ""]);
     $("phoneBattRow").style.display = "none";
   } else {
     $("phoneBattRow").style.display = "flex";
-    if (!$("phoneOk").checked) why.push("confirm the phone battery");
+    if (!$("phoneOk").checked) why.push(T("confirm the phone battery"));
   }
   const same = !!(prep && prep.image && prep.sameVersion);
   $("sameRow").style.display = same ? "flex" : "none";
   if (same){
-    $("sameTxt").textContent = "The stick already runs " + prep.version + ", so the page won't update it unless you turn this on.";
-    if (!$("sameOk").checked){ items.push(["bad", "Won't update: same version (" + prep.version + ")", "The stick already runs this version. Turn on the override below to reinstall it."]); why.push("pick a different version, or turn on the reinstall override"); }
-    else items.push(["warn", "Reinstalling the same version (" + prep.version + ")", "Override is on."]);
+    const vp = { v: prep.version };
+    $("sameTxt").textContent = T("The stick already runs {v}, so the page won't update it unless you turn this on.", vp);
+    if (!$("sameOk").checked){ items.push(["bad", T("Won't update: same version ({v})", vp), T("The stick already runs this version. Turn on the override below to reinstall it.")]); why.push(T("pick a different version, or turn on the reinstall override")); }
+    else items.push(["warn", T("Reinstalling the same version ({v})", vp), T("Override is on.")]);
   }
-  if (!prep || !prep.image) why.push("choose a firmware file");
-  else if (prep.blocked) why.push("the file failed a check");
-  else if (shaState.ok === false) why.push("the file is corrupted");
-  else if (shaState.ok === null) why.push("wait for the file check");
+  if (!prep || !prep.image) why.push(T("choose a firmware file"));
+  else if (prep.blocked) why.push(T("the file failed a check"));
+  else if (shaState.ok === false) why.push(T("the file is corrupted"));
+  else if (shaState.ok === null) why.push(T("wait for the file check"));
   return { items: items, why: why };
 }
 function refresh(){
@@ -1056,7 +1107,7 @@ function refresh(){
   const p = preflight();
   $("pre").innerHTML = p.items.map(x => li(x[0], x[1], x[2])).join("");
   $("btnStart").disabled = busy || p.why.length > 0;
-  $("startWhy").textContent = busy ? "" : p.why.length ? "To start: " + p.why.join(", ") + "." : "Ready. You'll need to press button A on the stick within 20 seconds.";
+  $("startWhy").textContent = busy ? "" : p.why.length ? T("To start: {list}.", { list: p.why.join(", ") }) : T("Ready. You'll need to press button A on the stick within 20 seconds.");
   $("btnConnect").disabled = busy; $("btnAll").disabled = busy; $("btnDemo").disabled = busy; $("file").disabled = busy;
   $("btnGhUrl").disabled = busy; $("btnGhList").disabled = busy;
   document.querySelectorAll(".ghfile").forEach(b => { b.disabled = busy; });
@@ -1092,7 +1143,12 @@ function asyncError(){
   return null;
 }
 
-function setPhase(t, sub){ $("phase").textContent = t; $("phaseSub").textContent = sub || ""; log("PHASE:", t + (sub ? " — " + sub : "")); }
+let lastPhase = null;
+function setPhase(t, sub, quiet){
+  lastPhase = [t, sub];
+  $("phase").textContent = T(t); $("phaseSub").textContent = sub ? T(sub) : "";
+  if (!quiet) log("PHASE:", t + (sub ? " — " + sub : ""));
+}
 function setProgress(sent, total, t0){
   const pct = total ? sent / total * 100 : 0;
   $("pbar").style.width = pct.toFixed(1) + "%";
@@ -1100,7 +1156,8 @@ function setProgress(sent, total, t0){
   $("pBytes").textContent = FW.fmtKB(sent) + " / " + FW.fmtKB(total);
   if (t0 && sent){
     const secs = Math.max(0.5, (Date.now() - t0) / 1000), rate = sent / secs, eta = Math.round((total - sent) / rate);
-    $("pRate").textContent = (rate / 1024).toFixed(1) + " KB/s · about " + (eta >= 60 ? Math.floor(eta / 60) + " min " : "") + (eta % 60) + " s left";
+    const left = eta >= 60 ? T("{m} min {s} s", { m: Math.floor(eta / 60), s: eta % 60 }) : T("{s} s", { s: eta % 60 });
+    $("pRate").textContent = T("{rate} · about {left} left", { rate: (rate / 1024).toFixed(1) + " KB/s", left: left });
   } else $("pRate").textContent = "";
 }
 let cdTimer = null;
@@ -1120,56 +1177,57 @@ function countdown(on){
 $("btnStart").onclick = () => { wake(); startUpdate(); };
 $("btnCancel").onclick = () => {
   if (!busy) return;
-  if (!confirm("Cancel the update? The stick keeps its current firmware.")) return;
+  if (!confirm(T("Cancel the update? The stick keeps its current firmware."))) return;
   cancelWanted = true; log("user asked to cancel");
-  $("btnCancel").disabled = true; $("btnCancel").textContent = "Cancelling…";
+  $("btnCancel").disabled = true; $("btnCancel").textContent = T("Cancelling…");
 };
 
 async function startUpdate(){
   if (busy || !prep || !prep.image) return;
   busy = true; cancelWanted = false; replies.length = 0;
   $("result").style.display = "none"; $("progCard").style.display = "block";
-  $("btnCancel").disabled = false; $("btnCancel").textContent = "Cancel update"; $("btnCancel").style.display = "block";
+  $("btnCancel").disabled = false; $("btnCancel").textContent = T("Cancel update"); $("btnCancel").style.display = "block";
   setProgress(0, prep.image.length);
   refresh();
   const img = prep.image, crc = prep.crc, size = img.length, verbose = $("fVerbose").checked;
   const ctx = { stage: "before", lost: false, oldFw: stick.fw, newFw: prep.version, board: stick.board, demo: demo, file: fileName, from: fileFrom };
   runner = { lost: () => { ctx.lost = true; if (replyWaiter) replyWaiter(); }, isLost: () => ctx.lost };
   lastRun = ctx;
-  log("=== UPDATE START ===", "file=" + fileName, "from=" + fileFrom, "size=" + size, "crc32=" + FW.hex8(crc), "board=" + stick.board, "stick fw=" + stick.fw, "file fw=" + prep.version, "chunk=" + OTA.CHUNK, "writes=" + link.writeKind);
+  log("=== UPDATE START ===", "file=" + fileName, "from=" + EN(fileFrom), "size=" + size, "crc32=" + FW.hex8(crc), "board=" + stick.board, "stick fw=" + stick.fw, "file fw=" + prep.version, "chunk=" + OTA.CHUNK, "writes=" + link.writeKind);
   setTimeout(() => $("progCard").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   let outcome;
   try { outcome = await runUpdate(img, crc, size, ctx, verbose); }
-  catch(e){ log("UPDATE EXCEPTION:", e && e.name, e && e.message); outcome = { ok: false, reason: "The page hit an error: " + (e && e.message || e) }; }
+  catch(e){ log("UPDATE EXCEPTION:", e && e.name, e && e.message); outcome = { ok: false, reason: M("The page hit an error: {err}", { err: e && e.message || String(e) }) }; }
   countdown(false);
   busy = false; runner = null;
   $("btnCancel").style.display = "none";
   showResult(ctx, outcome);
-  log("=== UPDATE END ===", JSON.stringify({ stage: ctx.stage, ok: outcome.ok, reason: outcome.reason || "" }));
+  log("=== UPDATE END ===", JSON.stringify({ stage: ctx.stage, ok: outcome.ok, reason: EN(outcome.reason) }));
   saveLog();
   if (!(outcome.ok && ctx.stage === "installed")) sleepOk();
   refresh();
 }
 
 async function runUpdate(img, crc, size, ctx, verbose){
-  const lostMsg = "The Bluetooth connection dropped.";
+  const lostMsg = M("The Bluetooth connection dropped.");
+  const at = (off) => ({ done: FW.fmtKB(off), total: FW.fmtKB(size) });
   /* 1. BEGIN, then the stick waits for button A */
   setPhase("Asking the stick to start…", "");
   try { await link.writeCtrl(FW.beginCmd(size)); }
-  catch(e){ log("BEGIN write failed:", e.name, e.message); return { ok: false, reason: ctx.lost || !link.connected() ? lostMsg : "Couldn't send the start request: " + e.message }; }
+  catch(e){ log("BEGIN write failed:", e.name, e.message); return { ok: false, reason: ctx.lost || !link.connected() ? lostMsg : M("Couldn't send the start request: {err}", { err: e.message }) }; }
   setPhase("Press button A on the stick", "The stick is asking “UPDATE FIRMWARE?”. A = yes, B = no.");
   countdown(true);
   const beginAt = Date.now();
   let r = null;
   while (!r && !ctx.lost){
-    if (cancelWanted){ countdown(false); await safeAbort(); return { ok: false, cancelled: true, reason: "You cancelled before the stick started." }; }
+    if (cancelWanted){ countdown(false); await safeAbort(); return { ok: false, cancelled: true, reason: M("You cancelled before the stick started.") }; }
     if (Date.now() - beginAt > OTA.BEGIN_TIMEOUT_MS) break;
     r = await waitReply(OTA.BEGIN, 500);
   }
   countdown(false);
   if (r && r.lost || ctx.lost) return { ok: false, reason: lostMsg };
-  if (!r){ await safeAbort(); return { ok: false, reason: "The stick didn't answer within " + OTA.BEGIN_TIMEOUT_MS / 1000 + " seconds." }; }
-  if (r.status !== 0){ log("BEGIN refused:", r.status); return { ok: false, refused: r.status, reason: FW.statusText(OTA.BEGIN, r.status) }; }
+  if (!r){ await safeAbort(); return { ok: false, reason: M("The stick didn't answer within {s} seconds.", { s: OTA.BEGIN_TIMEOUT_MS / 1000 }) }; }
+  if (r.status !== 0){ log("BEGIN refused:", r.status); return { ok: false, refused: r.status, reason: M(FW.statusText(OTA.BEGIN, r.status), { code: r.status }) }; }
   log("BEGIN accepted: button A pressed, spare slot erased");
 
   /* 2. DATA, in order, write-with-response */
@@ -1178,10 +1236,10 @@ async function runUpdate(img, crc, size, ctx, verbose){
   const t0 = Date.now();
   let off = 0, n = 0, lastUi = 0, nextLogPct = 5;
   while (off < size){
-    if (cancelWanted){ await safeAbort(); return { ok: false, cancelled: true, reason: "You cancelled the update." }; }
-    if (ctx.lost) return { ok: false, reason: lostMsg + " (at " + FW.fmtKB(off) + " of " + FW.fmtKB(size) + ")" };
+    if (cancelWanted){ await safeAbort(); return { ok: false, cancelled: true, reason: M("You cancelled the update.") }; }
+    if (ctx.lost) return { ok: false, reason: M("The Bluetooth connection dropped (at {done} of {total}).", at(off)) };
     const err = asyncError();
-    if (err){ log("stick reported error during transfer:", err.cmd, err.status); return { ok: false, reason: FW.statusText(err.cmd, err.status) }; }
+    if (err){ log("stick reported error during transfer:", err.cmd, err.status); return { ok: false, reason: M(FW.statusText(err.cmd, err.status), { code: err.status }) }; }
     const len = Math.min(OTA.CHUNK, size - off);
     const chunk = img.slice(off, off + len);
     if (verbose) log("OTA_DATA #" + n + " @" + off, len + "B");
@@ -1190,7 +1248,8 @@ async function runUpdate(img, crc, size, ctx, verbose){
       log("OTA_DATA write failed at offset", off, ":", e.name, e.message);
       const gone = ctx.lost || !link.connected();
       if (!gone) await safeAbort();
-      return { ok: false, reason: (gone ? lostMsg : "Sending failed: " + e.message) + " (at " + FW.fmtKB(off) + " of " + FW.fmtKB(size) + ")" };
+      const ap = at(off); ap.err = e.message;
+      return { ok: false, reason: gone ? M("The Bluetooth connection dropped (at {done} of {total}).", ap) : M("Sending failed: {err} (at {done} of {total})", ap) };
     }
     off += len; n++;
     const now = Date.now();
@@ -1202,15 +1261,15 @@ async function runUpdate(img, crc, size, ctx, verbose){
 
   /* 3. END with CRC; the stick checks size, CRC, board tag and the whole image, then switches */
   const err = asyncError();
-  if (err) return { ok: false, reason: FW.statusText(err.cmd, err.status) };
+  if (err) return { ok: false, reason: M(FW.statusText(err.cmd, err.status), { code: err.status }) };
   ctx.stage = "endSent";
   setPhase("Stick is checking the firmware…", "Size, CRC, board and the whole image. About a second.");
   try { await link.writeCtrl(FW.endCmd(crc)); }
-  catch(e){ log("END write failed:", e.name, e.message); return { ok: false, reason: ctx.lost || !link.connected() ? lostMsg : "Couldn't send the finish request: " + e.message }; }
+  catch(e){ log("END write failed:", e.name, e.message); return { ok: false, reason: ctx.lost || !link.connected() ? lostMsg : M("Couldn't send the finish request: {err}", { err: e.message }) }; }
   r = await waitReply(OTA.END, OTA.END_TIMEOUT_MS);
   if (r && r.lost) return { ok: false, reason: lostMsg };
-  if (!r) return { ok: false, reason: "The stick didn't confirm the end of the update." };
-  if (r.status !== 0){ ctx.stage = "transfer"; return { ok: false, reason: FW.statusText(OTA.END, r.status) }; }
+  if (!r) return { ok: false, reason: M("The stick didn't confirm the end of the update.") };
+  if (r.status !== 0){ ctx.stage = "transfer"; return { ok: false, reason: M(FW.statusText(OTA.END, r.status), { code: r.status }) }; }
   ctx.stage = "installed";
   log("END accepted: new firmware verified and set to boot; stick restarts in ~1 s");
   setProgress(size, size, t0);
@@ -1223,61 +1282,67 @@ async function safeAbort(){
 }
 
 /* ===== result: always say whether the stick is safe and what to do next ===== */
-const INSTALLER = "https://miamimoe.github.io/digital-sharpening-guide/";
-function showResult(ctx, out){
+/* ===== result: always say whether the stick is safe and what to do next ===== */
+let lastResult = null;
+function showResult(ctx, out, quiet){
+  lastResult = [ctx, out];
   const box = $("result"); box.style.display = "block";
   $("progCard").style.display = out.ok ? "block" : "none";
+  const oldV = esc(ctx.oldFw || "?"), newV = esc(ctx.newFw || "?");
   let cls, title, safe, next = [], reconnect = false;
   if (out.ok){
-    cls = "good"; title = "✓ Firmware installed";
-    safe = "The stick checked every byte and switched to firmware " + (ctx.newFw || "(new)") + ". It's restarting now (its screen may go dark for a few seconds).";
-    next.push("Wait about 10 seconds, then tap <b>Reconnect</b> below to confirm the new version.");
-    next.push("If the screen stays dark after 15 seconds, press the stick's power button once to turn it on.");
-    next.push("If it won't start at all, reinstall over USB from a computer with the <a href=\"" + INSTALLER + "\" target=\"_blank\">online USB installer</a> (desktop Chrome or Edge).");
+    cls = "good"; title = T("✓ Firmware installed");
+    safe = T("The stick checked every byte and switched to firmware {v}. It's restarting now (its screen may go dark for a few seconds).", { v: newV });
+    next.push(T("Wait about 10 seconds, then tap <b>Reconnect</b> below to confirm the new version."));
+    next.push(T("If the screen stays dark after 15 seconds, press the stick's power button once to turn it on."));
+    next.push(T("If it won't start at all, tap <b>What to do if it fails</b>: you can put your last good firmware back over USB."));
     reconnect = true;
-    setPhase("Stick is restarting…", "");
+    setPhase("Stick is restarting…", "", quiet);
     $("btnCancel").style.display = "none";
   } else if (ctx.stage === "before"){
-    cls = out.cancelled ? "warn" : "bad"; title = out.cancelled ? "Update cancelled" : "The update didn't start";
-    safe = "<b>Your stick is safe to use.</b> Nothing was changed: it still runs firmware " + (ctx.oldFw || "?") + ".";
-    if (out.refused === 6) next.push("Try again, and press <b>button A</b> on the stick when it shows “UPDATE FIRMWARE?”. You have 20 seconds.");
-    else if (out.refused === 5) next.push("Plug the stick into USB power, then try again.");
-    else if (out.refused === 1) next.push("Wait 20 seconds (or restart the stick), then try again.");
-    else if (out.refused === 3) next.push("Check that you picked the right file for this stick.");
-    else if (!out.cancelled){ next.push("Reconnect and try again."); reconnect = true; }
+    cls = out.cancelled ? "warn" : "bad"; title = out.cancelled ? T("Update cancelled") : T("The update didn't start");
+    safe = T("<b>Your stick is safe to use.</b> Nothing was changed: it still runs firmware {v}.", { v: oldV });
+    if (out.refused === 6) next.push(T("Try again, and press <b>button A</b> on the stick when it shows “UPDATE FIRMWARE?”. You have 20 seconds."));
+    else if (out.refused === 5) next.push(T("Plug the stick into USB power, then try again."));
+    else if (out.refused === 1) next.push(T("Wait 20 seconds (or restart the stick), then try again."));
+    else if (out.refused === 3) next.push(T("Check that you picked the right file for this stick."));
+    else if (!out.cancelled){ next.push(T("Reconnect and try again.")); reconnect = true; }
     if (out.cancelled && !(link && link.connected())) reconnect = true;
   } else if (ctx.stage === "transfer"){
-    cls = out.cancelled ? "warn" : "bad"; title = out.cancelled ? "Update cancelled" : "The update failed";
-    safe = "<b>Your stick is safe to use.</b> It still has its old firmware (" + (ctx.oldFw || "?") + "). The new firmware was only being written to a spare area, and the stick only switches after the whole file arrives and checks out. The stick may show “UPDATE FAILED · Old firmware kept” and restart by itself — that's expected.";
-    next.push("Wait for the stick to restart (a few seconds), then reconnect and try again.");
-    if (!out.cancelled) next.push("Keep the phone close to the stick and keep this page on screen. If it fails the same way twice, tap <b>Copy log</b> and paste it where you're asking for help.");
+    cls = out.cancelled ? "warn" : "bad"; title = out.cancelled ? T("Update cancelled") : T("The update failed");
+    safe = T("<b>Your stick is safe to use.</b> It still has its old firmware ({v}). The new firmware was only being written to a spare area, and the stick only switches after the whole file arrives and checks out. The stick may show “UPDATE FAILED · Old firmware kept” and restart by itself — that's expected.", { v: oldV });
+    next.push(T("Wait for the stick to restart (a few seconds), then reconnect and try again."));
+    if (!out.cancelled) next.push(T("Keep the phone close to the stick and keep this page on screen. If it fails the same way twice, tap <b>Copy log</b> and paste it where you're asking for help."));
     reconnect = true;
   } else {   // endSent: no answer to END
-    cls = "warn"; title = "Not sure if the update finished";
-    safe = "<b>Your stick has a working firmware either way.</b> The connection was lost right at the end, so the page didn't hear whether the stick accepted the file. The stick only switches to new firmware after checking the whole file, so it's never left half-updated: it now runs either " + (ctx.oldFw || "the old version") + " or " + (ctx.newFw || "the new version") + ".";
-    next.push("Wait about 10 seconds, then tap <b>Reconnect</b> to see which version it runs.");
-    next.push("If it still shows the old version, just run the update again.");
-    next.push("If the screen stays dark, press the power button once.");
+    cls = "warn"; title = T("Not sure if the update finished");
+    safe = T("<b>Your stick has a working firmware either way.</b> The connection was lost right at the end, so the page didn't hear whether the stick accepted the file. The stick only switches to new firmware after checking the whole file, so it's never left half-updated: it now runs either {old} or {new}.", { old: oldV, new: newV });
+    next.push(T("Wait about 10 seconds, then tap <b>Reconnect</b> to see which version it runs."));
+    next.push(T("If it still shows the old version, just run the update again."));
+    next.push(T("If the screen stays dark, press the power button once."));
     reconnect = true;
   }
+  const keepMsg = quiet && $("reconMsg") ? reconMsgM : null;
   box.className = "card";
   box.innerHTML = "<div class=\"" + cls + "\"><h3>" + title + "</h3>" +
-    (out.reason && !out.ok ? "<p><b>Why:</b> " + esc(out.reason) + "</p>" : "") +
+    (out.reason && !out.ok ? "<p><b>" + T("Why:") + "</b> " + esc(I18N.msg(out.reason)) + "</p>" : "") +
     "<p>" + safe + "</p>" +
-    (next.length ? "<p><b>What to do next:</b></p><ul style=\"margin:4px 0 0;padding-left:20px\">" + next.map(x => "<li>" + x + "</li>").join("") + "</ul>" : "") +
+    (next.length ? "<p><b>" + T("What to do next:") + "</b></p><ul style=\"margin:4px 0 0;padding-inline-start:20px\">" + next.map(x => "<li>" + x + "</li>").join("") + "</ul>" : "") +
     "</div>" +
     "<div class=\"row\" style=\"margin-top:10px\">" +
-    (reconnect ? "<button class=\"primary grow\" id=\"btnReconnect\">Reconnect</button>" : "") +
-    "<button class=\"grow\" id=\"btnHome\">Back to SharpGuide</button></div>" +
-    (out.ok ? "" : "<button id=\"btnHelp2\" style=\"width:100%;margin-top:8px\">What to do if it fails</button>") +
+    (reconnect ? "<button class=\"primary grow\" id=\"btnReconnect\">" + T("Reconnect") + "</button>" : "") +
+    "<button class=\"grow\" id=\"btnHome\">" + T("Back to SharpGuide") + "</button></div>" +
+    "<button id=\"btnHelp2\" style=\"width:100%;margin-top:8px\">" + T("What to do if it fails") + "</button>" +
     "<div class=\"muted\" id=\"reconMsg\" style=\"margin-top:8px\"></div>";
   if (reconnect) $("btnReconnect").onclick = () => reconnectNow(true);
-  if (reconnect && ctx.stage !== "before" && !(link && link.connected())) scheduleAutoReconnect();
   $("btnHome").onclick = () => { if (link && link.connected()) link.disconnect(); location.href = "index.html"; };
-  if (!out.ok) $("btnHelp2").onclick = () => openHelp();
+  $("btnHelp2").onclick = () => openHelp();
+  if (keepMsg) setRecon(keepMsg, true);
+  if (quiet) return;
+  if (reconnect && ctx.stage !== "before" && !(link && link.connected())) scheduleAutoReconnect();
   if (!out.ok && !out.cancelled && (ctx.stage === "transfer" || ctx.stage === "endSent"))
     setTimeout(() => openHelp(ctx.stage === "endSent" ? "Not sure the update finished" : "The update failed — here's what to do"), 600);
-  log("RESULT:", title, "| stage:", ctx.stage, "|", (out.reason || ""));
+  log("RESULT:", out.ok ? "installed" : out.cancelled ? "cancelled" : "failed", "| stage:", ctx.stage, "|", EN(out.reason));   // log stays English
   setTimeout(() => box.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
 }
 
@@ -1295,22 +1360,27 @@ function rememberGood(fw, board, file, from){
 }
 function renderGood(){
   const list = goodList(), el = $("helpGood");
-  if (!list.length){ el.className = "warn"; el.innerHTML = "This phone hasn't seen your stick working yet, so it can't say which version to restore. Use the last build you know worked (for example 1.2.0)."; return; }
+  if (!list.length){ el.className = "warn"; el.innerHTML = T("This phone hasn't seen your stick working yet, so it can't say which version to restore. Use the last build you know worked (for example 1.2.0)."); return; }
   const g = list[0];
-  let h = "<b>Restore this: firmware " + esc(g.fw) + "</b> (" + esc(FW.BOARD_NAME[g.board] || g.board || "?") + "), last seen working " + new Date(g.t).toLocaleDateString() + ".";
-  if (g.file) h += "<br>File: <code>" + esc(g.file) + "</code>" + (g.from ? " from " + esc(g.from) : "");
-  else h += "<br>Use the full USB-installer file for that version, e.g. <code>sharpening-guide-" + esc(String(g.board || "s3").toLowerCase()) + "-v" + esc(g.fw) + ".bin</code>.";
-  h += "<br>Builds you keep in the <a target=\"_blank\" href=\"https://github.com/" + GH.owner + "/" + GH.repo + "/tree/main/" + GH_DIR + "\">firmware folder</a> can be downloaded on the computer for this.";
-  if (list.length > 1) h += "<br><span class=\"muted\">Earlier good versions: " + list.slice(1).map(x => esc(x.fw)).join(", ") + "</span>";
+  let h = T("<b>Restore this: firmware {v}</b> ({board}), last seen working {date}.", { v: esc(g.fw), board: esc(FW.BOARD_NAME[g.board] || g.board || "?"), date: I18N.date(g.t) });
+  if (g.file) h += "<br>" + (g.from ? T("File: {file} from {from}", { file: "<code>" + esc(g.file) + "</code>", from: esc(I18N.msg(g.from)) }) : T("File: {file}", { file: "<code>" + esc(g.file) + "</code>" }));
+  else h += "<br>" + T("Use the full USB-installer file for that version, e.g. {file}.", { file: "<code>sharpening-guide-" + esc(String(g.board || "s3").toLowerCase()) + "-v" + esc(g.fw) + ".bin</code>" });
+  h += "<br>" + T("Builds you keep in the {folder} can be downloaded on the computer for this.", { folder: "<a target=\"_blank\" href=\"https://github.com/" + GH.owner + "/" + GH.repo + "/tree/main/" + GH_DIR + "\">" + T("firmware folder") + "</a>" });
+  if (list.length > 1) h += "<br><span class=\"muted\">" + T("Earlier good versions: {list}", { list: list.slice(1).map(x => esc(x.fw)).join(", ") }) + "</span>";
   el.className = "good"; el.innerHTML = h;
 }
-function openHelp(title, intro){
-  $("helpTitle").textContent = title || "If the update fails";
-  if (intro) $("helpIntro").textContent = intro;
-  $("helpDocs").href = "https://github.com/" + GH.owner + "/" + GH.repo + "/blob/main/RECOVERY.md";
+const HELP_TITLE = "If the update fails";
+const HELP_INTRO = "Your stick almost certainly still works. An update is written to a spare area, and the stick only switches to it after the whole file has arrived and checked out. Otherwise it keeps its old firmware.";
+let helpArgs = null;
+function openHelp(title, intro, quiet){
+  helpArgs = [title, intro];
+  $("helpTitle").textContent = T(title || HELP_TITLE);
+  $("helpIntro").textContent = T(intro || HELP_INTRO);
+  // The detailed guide exists in English and Hebrew
+  $("helpDocs").href = "https://github.com/" + GH.owner + "/" + GH.repo + "/blob/main/" + (I18N.lang() === "he" ? "RECOVERY.he.md" : "RECOVERY.md");
   renderGood();
   $("helpModal").classList.add("on");
-  log("help pop-up opened:", title || "If the update fails");
+  if (!quiet) log("help pop-up opened:", title || HELP_TITLE);
 }
 $("btnHelp").onclick = () => openHelp();
 $("helpClose").onclick = () => $("helpModal").classList.remove("on");
@@ -1318,19 +1388,24 @@ $("helpModal").onclick = e => { if (e.target === $("helpModal")) $("helpModal").
 $("helpCopy").onclick = () => copyText(logText(), $("helpCopy"), "Copy log");
 
 /* ===== reconnect after the restart ===== */
-let autoTimers = [];
+let autoTimers = [], reconMsgM = null;
+function setRecon(m, quiet){
+  reconMsgM = m;
+  const el = $("reconMsg"); if (!el) return;
+  el.innerHTML = m ? I18N.msg(m) : "";
+  if (m && !quiet) log("reconnect:", EN(m).replace(/<[^>]+>/g, ""));
+}
 function scheduleAutoReconnect(){
   autoTimers.forEach(clearTimeout);
   autoTimers = [8000, 16000, 26000].map(ms => setTimeout(() => { if (!(link && link.connected())) reconnectNow(false); }, ms));
-  if ($("reconMsg")) $("reconMsg").textContent = "Will try to reconnect automatically in a few seconds…";
+  setRecon(M("Will try to reconnect automatically in a few seconds…"));
 }
 let reconnecting = false, reconFails = 0;
 async function reconnectNow(byTap){
   if (reconnecting || busy) return;
   if (link && link.connected()){ checkAfter(); return; }
   reconnecting = true;
-  const msg = t => { if ($("reconMsg")) $("reconMsg").textContent = t; log("reconnect:", t); };
-  msg("Reconnecting…");
+  setRecon(M("Reconnecting…"));
   try {
     if (link && link.demo) await openLink(link, "Demo stick");
     else if (link && link.device) await openLink(makeBleLink(link.device), link.device.name || "stick");
@@ -1341,11 +1416,11 @@ async function reconnectNow(byTap){
   } catch(e){
     log("reconnect failed:", e && e.name, e && e.message);
     if (byTap && hasBle && !(link && link.demo)){
-      msg("Couldn't reach it directly. Pick the stick from the list…");
+      setRecon(M("Couldn't reach it directly. Pick the stick from the list…"));
       reconnecting = false;
       return connect(false);
     }
-    msg("Not back yet. Wait a few seconds and tap Reconnect. If the stick's screen is dark, press its power button once.");
+    setRecon(M("Not back yet. Wait a few seconds and tap Reconnect. If the stick's screen is dark, press its power button once."));
     reconFails++;
     if (lastRun && !lastRun.helpShown && (byTap || reconFails >= 3) && (lastRun.stage === "installed" || lastRun.stage === "endSent")){
       lastRun.helpShown = true;
@@ -1355,27 +1430,39 @@ async function reconnectNow(byTap){
   reconnecting = false;
 }
 function checkAfter(){
-  const r = lastRun, m = $("reconMsg");
-  if (!r || !stick || !m) return;
+  const r = lastRun;
+  if (!r || !stick || !$("reconMsg")) return;
   const now = stick.fw;
   if (r.stage === "installed" || r.stage === "endSent"){
     if (r.newFw && now && now === r.newFw){
-      m.innerHTML = "<span style=\"color:var(--green);font-weight:700\">✓ Confirmed: the stick now runs firmware " + esc(now) + ".</span> All done.";
+      setRecon(M("<span style=\"color:var(--green);font-weight:700\">✓ Confirmed: the stick now runs firmware {v}.</span> All done.", { v: esc(now) }));
       log("VERIFIED: stick runs", now);
       rememberGood(now, stick.board, r.file, r.from);
     } else if (r.oldFw && now === r.oldFw){
-      m.innerHTML = "<b>The stick still runs " + esc(now) + "</b> (the old version), so the update didn't take. It's safe to use. You can run the update again.";
+      setRecon(M("<b>The stick still runs {v}</b> (the old version), so the update didn't take. It's safe to use. You can run the update again.", { v: esc(now) }));
       log("after update: stick still runs old version", now);
     } else {
-      m.textContent = "The stick reports firmware " + (now || "?") + " (expected " + (r.newFw || "?") + ").";
+      setRecon(M("The stick reports firmware {now} (expected {want}).", { now: esc(now || "?"), want: esc(r.newFw || "?") }));
       log("after update: stick reports", now, "expected", r.newFw);
     }
     sleepOk();
   } else {
-    m.textContent = "Reconnected. Stick runs firmware " + (now || "?") + ". You can try the update again.";
+    setRecon(M("Reconnected. Stick runs firmware {v}. You can try the update again.", { v: esc(now || "?") }));
   }
 }
 
+/* ===== switching language: redraw everything that was drawn by the script ===== */
+I18N.onChange(() => {
+  setConn(!!(link && link.connected() && stick), connMsg);
+  $("btnDemo").textContent = demo ? T("Stop demo") : T("Demo");
+  if (ghLast) ghStatus(ghLast, true);
+  renderGhList(); renderChecks(); refresh();
+  if (lastPhase) setPhase(lastPhase[0], lastPhase[1], true);
+  if (lastResult && $("result").style.display === "block") showResult(lastResult[0], lastResult[1], true);
+  if ($("helpModal").classList.contains("on") && helpArgs) openHelp(helpArgs[0], helpArgs[1], true);
+  if (!busy) $("btnCancel").textContent = T("Cancel update");
+  log("language:", I18N.lang());
+});
 refresh();
 } catch (e) {
   window.onerror((e && e.name ? e.name + ": " : "") + (e && e.message || e), "", (e && e.line) || "?", (e && e.column) || "?");
