@@ -1,18 +1,110 @@
 # SharpGuide Web Companion
 
-A single-page web app for the [SharpGuide](https://github.com/redrob2/digital-sharpening-guide) knife-sharpening angle stick (M5StickS3 / StickC Plus / Plus2), using the stick's Bluetooth LE companion protocol.
+**Live page:** https://menachemshapiro.github.io/sharpguide-web/
 
-- **Live:** colour tile, angle, target, ±10° gauge, strokes per side, battery
-- **Settings:** target angle, tolerance, brightness, buzzer, steady mode, tenths
-- **Report:** record a session to get a grade, on/low/high time, average error, wobble, strokes, error histogram, history, and CSV/JSON export
-- **Demo:** a simulated stick for trying the page without hardware
+A one-page web app to see and control the [SharpGuide](https://github.com/redrob2/digital-sharpening-guide) knife-sharpening angle stick from a phone over Bluetooth, with no app to install from the stick's side. Built for an **M5StickS3** and an **iPhone XR**. It also works with the StickC Plus / Plus2 and on Android or desktop Chrome/Edge.
 
-## Using it on iPhone
+---
 
-iOS Safari doesn't support Web Bluetooth. Open the GitHub Pages URL in the free **Bluefy – Web BLE Browser** app, tap **Connect to stick** and choose `SharpGuide-XXXX`.
+## Quick start (iPhone)
 
-On Android or desktop, Chrome and Edge work directly.
+1. The stick must run **firmware 1.2.0 or later**. Bluetooth was added in 1.2.0. The project's online installer still installs **1.1.2**, which has no Bluetooth. Check the stick's startup screen.
+2. Install the free **[Bluefy – Web BLE Browser](https://apps.apple.com/app/id1492822055)** from the App Store. Safari and every other iPhone browser block Bluetooth for web pages.
+3. In iPhone Settings → Bluefy, make sure **Bluetooth** is allowed.
+4. Open the live page in Bluefy, tap **Connect to stick** and choose `SharpGuide-XXXX`.
 
-## Hosting
+The stick does **not** appear in iPhone Settings → Bluetooth. That's normal: it only shows up inside Bluefy (or a scanner app such as nRF Connect).
 
-Settings → Pages → Deploy from a branch → `main` / root.
+---
+
+## Features
+
+### Live
+- Mirrors the stick's screen: the same green / blue / red colour the stick shows (the page never works out its own colour), the live angle, the target and tolerance.
+- **▲ Raise spine / ▼ Lower spine / ✓ On angle** hint, and a ±10° gauge.
+- Strokes on side A and B, the stick's own on-angle %, the current side, battery (⚡ when charging), and active modes.
+
+### In-use mode (full screen)
+- Tap **⛶ In-use mode**: the whole screen becomes the stick's colour, with a large angle, target, hint, side and strokes. Works in portrait and landscape.
+- Shows **● REC** if a session is recording. Turns grey with **NOT CONNECTED** if the link drops.
+- Asks the phone to keep the screen awake. If it still locks, set Auto-Lock to Never while sharpening, because the connection drops when the phone locks.
+- Exit with **✕** or a double-tap anywhere.
+
+### Settings (sent to the stick immediately)
+- Target angle: presets 12–28°, slider 5–45°, ±0.5° steps
+- Tolerance: Tight ±2°, Normal ±3°, Easy ±5°
+- Screen brightness 10–100%
+- Buzzer, steady mode (smoothing), tenths of a degree
+
+The stick confirms each change. Zeroing and calibration are still done with the stick's buttons.
+
+### Session report
+- Tap **Start session**, sharpen, tap **Stop**.
+- Report: grade (A–F), % of time on-angle / too low / too high, average error, average distance from target, wobble (standard deviation), furthest high/low, time and strokes per side, an error histogram and a tip.
+- History of the last 30 sessions, saved on the phone. Export any session as **CSV** or **JSON**.
+- Only time spent in the stick's ACTIVE (sharpening) state counts, so start recording once the colours are showing.
+
+### Log (debugging)
+- Records every tap, every Bluetooth step, settings writes and a raw packet every 5 s (or every packet, with the switch on).
+- **Copy log** / **Share log** to send it for troubleshooting. Includes the page version, phone and browser.
+- A red box at the top of the page shows any error that stops the page from starting.
+
+### Demo
+- **Demo** runs a simulated stick, for trying the page without hardware.
+
+### Version number
+- Shown in the top-right corner, and updated on every change, so you can tell which page is running. If it's old, close the tab in Bluefy and reopen the address.
+
+---
+
+## Multiple users
+
+Already supported, no sign-in needed. The page runs entirely on each phone and talks only to the stick it connected to. Settings are stored on each stick; history is stored on each phone. If several sticks are nearby, they all appear in the Connect list with different names (for example `SharpGuide-48E4`).
+
+**Security note:** the stick has no Bluetooth pairing, so anyone nearby with this page could connect and change its settings. Firmware updates still need a physical button press on the stick.
+
+---
+
+## How it works
+
+Everything is in `index.html`: plain HTML, CSS and JavaScript, no build step, hosted on GitHub Pages. It uses the Web Bluetooth API and the stick's BLE protocol ([`docs/companion-protocol.md`](https://github.com/redrob2/digital-sharpening-guide/blob/main/docs/companion-protocol.md) in the firmware repo):
+
+| Characteristic | UUID | Used for |
+|---|---|---|
+| Service | `5347a000-0b1e-4a6c-9d2e-6b6e69666521` | |
+| LIVE | `5347a001-…` | 16-byte live state, notified up to every 20 ms |
+| SETTINGS | `5347a002-…` | 8-byte settings, read / write / notify |
+| INFO | `5347a003-…` | firmware version, board |
+
+Stats in the report are time-weighted from the LIVE stream.
+
+### Compatibility rules (learned the hard way in Bluefy)
+- **Only JavaScript up to ES2017.** Newer syntax such as `??` stops the whole page from running in Bluefy.
+- **No global variables.** Bluefy injects its own script into every page; a shared name (such as `UUID`) stops the page loading. All code is wrapped in functions, and the shared pieces live on one object, `window.SharpGuideCore`.
+
+---
+
+## Version history
+
+| Version | Change |
+|---|---|
+| 0.1 | First page: live view, settings, session report, history, export, demo |
+| 0.2 | "Show all Bluetooth devices" fallback, visible connection errors |
+| 0.3.0 | Log tab (copy / share, tap and Bluetooth step logging), version label |
+| 0.3.1 | Removed newer JavaScript that Bluefy can't run; startup error box |
+| 0.3.2 | Removed all global names (clash with Bluefy's injected script). **First version that connects in Bluefy** |
+| 0.4.0 | Full-screen in-use mode with screen wake lock |
+
+Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
+
+---
+
+## To-do
+
+1. **Firmware changes** (need a new build flashed to the stick)
+   - Colour fade: shift gradually from green toward blue or red, degree by degree, on the stick's screen. The phone will copy whatever the stick shows.
+   - Count bad (off-angle) passes, so the report can say "50 passes: 40 good, 10 bad". The page already reads these counters if the stick sends them (u16 A, u16 B at bytes 16–19 of LIVE).
+2. **Firmware updates from the page** over Bluetooth (the stick supports it; needs a button press on the stick).
+3. **Reconnect automatically** after the phone locks or Bluefy goes to the background.
+4. **Stick nicknames**, to tell several sticks apart.
+5. Optional: **sign-in and synced history** across devices (needs an online database).
