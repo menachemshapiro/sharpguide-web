@@ -185,8 +185,9 @@
 </nav>
 
 <script>
+(function () {
 "use strict";
-const PAGE_VERSION = "0.3.1";   // bump on every change so we can tell which page is running
+const PAGE_VERSION = "0.3.2";   // bump on every change so we can tell which page is running
 /* ===== Protocol (docs/companion-protocol.md, v1) ===== */
 const BASE = "-0b1e-4a6c-9d2e-6b6e69666521";
 const UUID = {
@@ -272,12 +273,20 @@ function summarize(sess){
     "Consistent and centred. Nice work.";
   return r;
 }
-if (typeof module !== "undefined") module.exports = { parseLive, parseSettings, buildSettings, summarize };
+const api = { PAGE_VERSION, UUID, STATES, TOL_DEG, COLORS, COLOR_NAME, PRESETS,
+              parseLive, parseSettings, buildSettings, summarize };
+if (typeof module !== "undefined" && module.exports) module.exports = api;
+if (typeof window !== "undefined") window.SharpGuideCore = api;
+})();
 </script>
 
 <script>
 "use strict";
 if (typeof document !== "undefined") (function(){
+if (!window.SharpGuideCore){ window.onerror("Core script did not load (see error above)", "", "?", "?"); return; }
+const { PAGE_VERSION, UUID, STATES, TOL_DEG, COLORS, COLOR_NAME, PRESETS,
+        parseLive, parseSettings, buildSettings, summarize } = window.SharpGuideCore;
+try {
 const $ = id => document.getElementById(id);
 const logEl = $("log");
 const LOG = [];                 // full log, oldest first (newest shown on top)
@@ -659,6 +668,10 @@ function stopDemo(){
   $("btnDemo").textContent = "Demo"; setConn(false, "");
 }
 drawGauge({ angle:null, target:0, tol:1 });
+} catch (e) {
+  window.onerror((e && e.name ? e.name + ": " : "") + (e && e.message || e), "", (e && e.line) || "?", (e && e.column) || "?");
+  if (e && e.stack) window.onerror("stack: " + String(e.stack).split("\n").slice(0, 4).join(" | "), "", "", "");
+}
 })();
 </script>
 </body>
