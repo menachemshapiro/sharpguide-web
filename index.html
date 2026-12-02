@@ -75,6 +75,20 @@
 </style>
 </head>
 <body>
+<div id="bootErr" style="display:none;background:#5a1f22;color:#ffd6d6;border-radius:12px;padding:12px;margin-bottom:10px;font:13px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap"></div>
+<script>
+  // Loaded first, in old-style JS, so any later script failure shows on screen.
+  window.__sgErrors = [];
+  window.onerror = function (msg, src, line, col) {
+    var t = "Page error: " + msg + "  (line " + line + ":" + col + ")";
+    window.__sgErrors.push(t);
+    var b = document.getElementById("bootErr");
+    if (b) { b.style.display = "block"; b.textContent = window.__sgErrors.join("\n") + "\n\nScreenshot this and send it to Claude."; }
+  };
+  setTimeout(function () {
+    if (!window.__sgStarted) window.onerror("App script did not start", "", "?", "?");
+  }, 1500);
+</script>
 
 <h1><span class="dot" id="connDot"></span> SharpGuide <span class="muted" id="devName"></span><span id="pageVer" style="margin-left:auto;font-size:12px;font-weight:600;color:var(--accent);background:#2b333d;padding:3px 8px;border-radius:999px"></span></h1>
 
@@ -172,7 +186,7 @@
 
 <script>
 "use strict";
-const PAGE_VERSION = "0.3.0";   // bump on every change so we can tell which page is running
+const PAGE_VERSION = "0.3.1";   // bump on every change so we can tell which page is running
 /* ===== Protocol (docs/companion-protocol.md, v1) ===== */
 const BASE = "-0b1e-4a6c-9d2e-6b6e69666521";
 const UUID = {
@@ -313,6 +327,8 @@ $("btnClearLog").onclick = () => { LOG.length = 0; logEl.textContent = ""; };
 $("pageVer").textContent = "v" + PAGE_VERSION;
 document.title = "SharpGuide Companion v" + PAGE_VERSION;
 log("page v" + PAGE_VERSION + " loaded", "bluetooth=" + !!navigator.bluetooth);
+(window.__sgErrors || []).forEach(e => log("EARLY", e));
+window.__sgStarted = true;
 
 /* tabs */
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
@@ -369,7 +385,7 @@ async function connectGatt(){
   try { chr.info = await svc.getCharacteristic(UUID.info); } catch(e){}
   if (chr.info){
     const txt = new TextDecoder().decode(await chr.info.readValue());
-    const kv = Object.fromEntries(txt.split(";").map(p => p.split("=")));
+    const kv = {}; txt.split(";").forEach(p => { const i = p.indexOf("="); if (i > 0) kv[p.slice(0, i)] = p.slice(i + 1); });
     $("info").textContent = `Firmware ${kv.fw || "?"} · board ${kv.board || "?"} · protocol ${kv.proto || "?"}`;
     log("INFO", txt);
   }
@@ -412,7 +428,7 @@ function renderLive(p){
   $("tile").style.background = COLORS[p.color] || COLORS[255];
   $("stateTxt").textContent = STATES[p.state] || ("STATE " + p.state);
   $("angleTxt").textContent = p.angle === null ? "--°" : fmt(p.angle, true) + "°";
-  $("targetTxt").textContent = `Target ${p.target.toFixed(1)}° ±${TOL_DEG[p.tol] ?? "?"}°`;
+  $("targetTxt").textContent = `Target ${p.target.toFixed(1)}° ±${TOL_DEG[p.tol] !== undefined ? TOL_DEG[p.tol] : "?"}°`;
   $("hintTxt").textContent = p.color === 1 ? "▲ Raise spine" : p.color === 2 ? "▼ Lower spine" : p.color === 0 ? "✓ On angle" : "";
   $("sA").textContent = p.strokesA; $("sB").textContent = p.strokesB;
   $("onPct").textContent = p.onPct + "%";
@@ -525,7 +541,7 @@ function renderReport(saved){
   const r = saved.report, total = r.strokesA + r.strokesB;
   const off = r.offA !== null ? r.offA + r.offB : null;
   const maxH = Math.max(...r.hist, 0.0001);
-  const tolDeg = TOL_DEG[r.tol] ?? 3;
+  const tolDeg = TOL_DEG[r.tol] !== undefined ? TOL_DEG[r.tol] : 3;
   let strokeLine;
   if (off !== null){
     const all = total + off;
@@ -538,7 +554,7 @@ function renderReport(saved){
     <div class="row"><div class="grow">
       <div class="muted">${new Date(saved.id).toLocaleString()}</div>
       <div style="font-size:17px;margin-top:4px">${strokeLine}</div>
-      <div class="muted">Target ${r.target ?? "–"}° ±${tolDeg}° · ${mmss(r.duration)} total · ${mmss(r.active)} sharpening</div>
+      <div class="muted">Target ${r.target !== null && r.target !== undefined ? r.target : "–"}° ±${tolDeg}° · ${mmss(r.duration)} total · ${mmss(r.active)} sharpening</div>
     </div><div class="grade">${r.grade}</div></div>
     <div class="bar">
       <div style="width:${r.pctGreen}%;background:var(--green)"></div>
@@ -604,7 +620,7 @@ window.SG = {
   exportCsv(id){
     const x = loadHistory().find(s => s.id === id); if (!x) return;
     const rows = ["t_s,angle,color,side,state,strokesA,strokesB,target,tolerance"].concat(
-      x.samples.map(s => [((s[0]-x.id)/1000).toFixed(2), s[1] ?? "", COLOR_NAME[s[2]], s[3] ? "B" : "A", STATES[s[4]], s[5], s[6], s[7], TOL_DEG[s[8]]].join(",")));
+      x.samples.map(s => [((s[0]-x.id)/1000).toFixed(2), (s[1] === null || s[1] === undefined) ? "" : s[1], COLOR_NAME[s[2]], s[3] ? "B" : "A", STATES[s[4]], s[5], s[6], s[7], TOL_DEG[s[8]]].join(",")));
     download(`sharpguide-${x.date.slice(0,16).replace(/[:T]/g,"-")}.csv`, rows.join("\n"), "text/csv");
   },
   exportJson(id){
