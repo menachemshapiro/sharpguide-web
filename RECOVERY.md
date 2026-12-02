@@ -52,7 +52,7 @@ You need a **computer** (Windows, Mac, Linux or ChromeOS) with **desktop Chrome 
 
 This uses Espressif's own web flasher, **ESP Tool**.
 
-1. Get the **full USB-installer file** of your last good version: `sharpening-guide-<board>-v<version>.bin` (for example `sharpening-guide-s3-v1.2.0.bin`). If it's in the [`firmware/`](firmware/) folder, open it on github.com on the computer and tap **Download raw file**.
+1. Get the **full USB-installer file** of your last good version: `sharpening-guide-<board>-v<version>.bin` (for example `sharpening-guide-s3-v1.2.0.bin`). If it's in the [`firmware/`](firmware/) folder, open it on github.com on the computer and tap **Download raw file**. Builds released from your firmware repo are on its [Releases page](https://github.com/menachemshapiro/digital-sharpening-guide/releases): open the version and download the `.bin` for your board.
 2. Open **https://espressif.github.io/esptool-js/** in Chrome or Edge.
 3. Plug the stick into the computer.
 4. Under **Program**, click **Connect** and pick the stick's serial port.
@@ -60,7 +60,9 @@ This uses Espressif's own web flasher, **ESP Tool**.
 6. Click **Program** and wait until it finishes.
 7. Unplug the stick and press its power button. The startup screen shows the version. Check it in Bluefy too.
 
-*Only have `firmware.bin` for that version?* Use Flash Address `0x10000` instead. That only works if the stick still has SharpGuide's bootloader and partition table (true after a Bluetooth update; not after **Erase all**).
+**Note:** a full-file install also clears what the stick has saved: its settings (target angle, tolerance, buzzer, steady, tenths, brightness), its sensor calibration and its own session history. The stick starts with default settings; set them again (the history kept on your phone is not affected).
+
+*Only have `firmware.bin` for that version?* That isn't enough on its own. After a Bluetooth update the stick starts from its *second* memory slot, so writing `firmware.bin` to the first slot (`0x10000`) changes nothing: the stick keeps starting the same firmware as before. The full file fixes this, because it also resets which slot the stick starts from. Get the full file (every release of your firmware repo has one), or use Option B, which does the same.
 
 **If ESP Tool can't connect:** try another cable or USB port, and close any other page or app using the stick. If it still can't, the stick may need to be put into download mode by hand; how to do that depends on the model, so check M5Stack's documentation for your stick.
 

@@ -153,10 +153,10 @@
   <div class="seg" id="srcSeg"><button data-src="phone" class="sel">From this phone</button><button data-src="github">From GitHub</button></div>
   <div id="srcPhone"><input type="file" id="file"></div>
   <div id="srcGithub" style="display:none">
-    <div class="row"><span class="grow muted">Files in the <code>firmware</code> folder of <a id="ghRepoLink" target="_blank"></a></span>
+    <div class="row"><span class="grow muted">Firmware builds on GitHub</span>
       <button id="btnGhList" style="padding:8px 12px;font-size:14px">Refresh</button></div>
     <div id="ghList"></div>
-    <label class="muted" for="ghUrl" style="display:block;margin-top:12px">Or paste a link to a .bin anywhere on GitHub (a file page, a raw link, or a Release download):</label>
+    <label class="muted" for="ghUrl" style="display:block;margin-top:12px">Or paste a link to a .bin anywhere on GitHub (a file page or a raw link):</label>
     <input type="url" id="ghUrl" placeholder="https://github.com/you/repo/blob/main/firmware.bin" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:6px">
     <button id="btnGhUrl" style="width:100%;margin-top:8px">Download from link</button>
     <div class="muted" id="ghStatus" style="margin-top:8px"></div>
@@ -191,7 +191,7 @@
     <div class="what">Press button A on the stick now</div>
     <div class="big" id="cdNum">20</div>
     <div>seconds left · the stick shows “UPDATE FIRMWARE?”</div>
-    <figure class="btnfig"><img src="stick-buttons.svg?v=0.7.3" alt="" width="300" height="250"><figcaption>A = the thin blue button on the front, below the screen · B = the button on the right side · power = the button on the left side</figcaption></figure>
+    <figure class="btnfig"><img src="stick-buttons.svg?v=0.8.0" alt="" width="300" height="250"><figcaption>A = the thin blue button on the front, below the screen · B = the button on the right side · power = the button on the left side</figcaption></figure>
   </div>
   <div id="stickSim">
     <div class="muted" style="margin-bottom:6px">Pretend stick screen</div>
@@ -214,14 +214,14 @@
 <div id="helpModal" role="dialog" aria-modal="true">
   <div class="box">
     <h3 id="helpTitle">If the update fails</h3>
-    <div id="helpIntro" style="font-size:15px">Your stick almost certainly still works. An update is written to a spare area, and the stick only switches to it after the whole file has arrived and checked out. Otherwise it keeps its old firmware.</div>
+    <div id="helpIntro" style="font-size:15px">If an update fails partway, your stick still works: an update is written to a spare area, and the stick only switches to it after the whole file has arrived and checked out. If the update finished but the new firmware itself won't start, the stick can't go back by itself: put your last good firmware back over USB (below).</div>
     <ol>
       <li data-i18n-html><b>Wait 15 seconds.</b> The stick restarts by itself (it may show “UPDATE FAILED · Old firmware kept”).</li>
       <li data-i18n-html><b>Screen dark?</b> Press the <b>power button</b> on the left side of the stick once. Still dark: plug it into USB power for 15 minutes and try again.</li>
       <li data-i18n-html><b>Reconnect and check the version.</b> If it's still the old version, the stick is fine. Just try the update again, and press <b>A</b> on the stick when it asks.</li>
       <li data-i18n-html><b>Won't start at all?</b> Put your <b>last good firmware</b> back over USB from a computer (Chrome or Edge, using Espressif's ESP Tool). You don't need the project's default firmware for this.</li>
     </ol>
-    <figure class="btnfig"><img src="stick-buttons.svg?v=0.7.3" alt="" width="300" height="250"><figcaption>A = the thin blue button on the front, below the screen · B = the button on the right side · power = the button on the left side</figcaption></figure>
+    <figure class="btnfig"><img src="stick-buttons.svg?v=0.8.0" alt="" width="300" height="250"><figcaption>A = the thin blue button on the front, below the screen · B = the button on the right side · power = the button on the left side</figcaption></figure>
     <div id="helpGood" class="good" style="margin:8px 0"></div>
     <a class="btn" id="helpDocs" target="_blank" rel="noopener" style="background:var(--accent);color:#1a1300">Detailed directions: restore over USB ↗</a>
     <div class="row" style="margin-top:8px">
@@ -263,10 +263,12 @@ var OTA = {
   END_TIMEOUT_MS: 20000,
   WRITE_TIMEOUT_MS: 10000,     // the stick itself gives up after 15 s without data
   MERGED_APP_OFFSET: 0x10000,
-  MIN_SIZE: 100 * 1024,        // real builds are ~500-600 KB
-  WARN_SIZE: 0x140000,         // 1.25 MB: the app slot on a 4 MB board; the stick refuses anything that doesn't fit
-  MAX_SIZE: 4 * 1024 * 1024,   // bigger than the whole flash chip
+  MIN_SIZE: 100 * 1024,        // 1.1.2 builds are ~520 KB; 1.2.0+ adds Bluetooth, so larger
+  MAX_SIZE: 8 * 1024 * 1024,   // the StickS3's whole flash chip (the Plus / Plus2 have 4 MB)
 };
+/* App slot size per board, from the partition tables inside the published builds (Arduino default_8MB.csv on the S3,
+   default.csv on the Plus / Plus2). The stick refuses an image bigger than its spare slot. */
+var SLOT_SIZE = { S3: 0x330000, PLUS: 0x140000, PLUS2: 0x140000 };
 var BOARD_NAME = { S3: "StickS3", PLUS: "StickC Plus", PLUS2: "StickC Plus2" };
 var BOARD_CHIP = { S3: 9, PLUS: 0, PLUS2: 0 };        // ESP image header chip id: 0 = ESP32, 9 = ESP32-S3
 var CHIP_NAME = { 0: "ESP32 (StickC Plus / Plus2)", 9: "ESP32-S3 (StickS3)" };
@@ -344,7 +346,7 @@ function hex8(n){ return ("00000000" + (n >>> 0).toString(16)).slice(-8); }
 function prepare(raw, stick){
   var checks = [], res = { image: null, board: null, version: null, crc: null, checks: checks, blocked: false, shaEnd: 0, merged: false, sameVersion: false };
   function add(lvl, t, d, prm){ checks.push({ lvl: lvl, t: t, d: d || "", p: prm || null }); if (lvl === "bad") res.blocked = true; }
-  if (raw.length < OTA.MIN_SIZE){ add("bad", "File size {size}: too small", "SharpGuide builds are about 500–600 KB. This can't be a firmware file (or the download was cut off).", { size: fmtKB(raw.length) }); return res; }
+  if (raw.length < OTA.MIN_SIZE){ add("bad", "File size {size}: too small", "SharpGuide builds are several hundred KB. This can't be a firmware file (or the download was cut off).", { size: fmtKB(raw.length) }); return res; }
   if (raw.length > OTA.MAX_SIZE){ add("bad", "File size {size}: too big", "That's bigger than the stick's whole memory. Wrong file?", { size: fmtKB(raw.length) }); return res; }
   var img = raw;
   if (raw.length > 0x8001 && raw[0x8000] === 0xAA && raw[0x8001] === 0x50){
@@ -368,8 +370,10 @@ function prepare(raw, stick){
   }
   res.image = img; res.shaEnd = p.hashAppended ? p.shaEnd : 0;
   var size = img.length;
-  if (size > OTA.WARN_SIZE) add("warn", "Size {size} (large)", "Bigger than usual. If it doesn't fit, the stick will refuse it and nothing changes.", { size: fmtKB(size) });
-  else add("ok", "Size {size}", "A normal size for a SharpGuide build.", { size: fmtKB(size) });
+  var slotBoard = stick && stick.board ? stick.board.toUpperCase() : null;
+  var slot = slotBoard ? SLOT_SIZE[slotBoard] : null;
+  if (slot && size > slot) add("bad", "Size {size}: too big for this stick", "The stick's update area holds {slot}. It would refuse this file.", { size: fmtKB(size), slot: fmtKB(slot) });
+  else add("ok", "Size {size}", slot ? "Fits the stick's update area ({slot})." : "", { size: fmtKB(size), slot: slot ? fmtKB(slot) : "" });
 
   var boards = findTags(img, "SG-BOARD:"), fwTags = findTags(img, "SG-FW:");
   res.version = fwTags.length ? fwTags[0] : null;
@@ -461,17 +465,17 @@ function fill(tpl, prm){
   return String(tpl).replace(/\{(\w+)\}/g, function (m, n){ return prm && Object.prototype.hasOwnProperty.call(prm, n) ? String(prm[n]) : m; });
 }
 
-core.fw = { OTA: OTA, fill: fill, nameVersion: nameVersion, githubSource: githubSource, pagesRepo: pagesRepo, nameMatchesBoard: nameMatchesBoard, BOARD_NAME: BOARD_NAME, crc32: crc32, findTags: findTags, parseImage: parseImage, prepare: prepare,
+core.fw = { OTA: OTA, SLOT_SIZE: SLOT_SIZE, fill: fill, nameVersion: nameVersion, githubSource: githubSource, pagesRepo: pagesRepo, nameMatchesBoard: nameMatchesBoard, BOARD_NAME: BOARD_NAME, crc32: crc32, findTags: findTags, parseImage: parseImage, prepare: prepare,
             cmpVer: cmpVer, parseInfo: parseInfo, fmtKB: fmtKB, hex8: hex8,
             beginCmd: beginCmd, endCmd: endCmd, abortCmd: abortCmd, statusText: statusText };
-core.UPDATE_PAGE_VERSION = "0.7.3";
+core.UPDATE_PAGE_VERSION = "0.8.0";
 if (typeof module !== "undefined" && module.exports) module.exports = core;
 if (typeof window !== "undefined") window.SharpGuideCore = core;
 })();
 </script>
 
-<script src="lang-he.js?v=0.7.3"></script>
-<script src="i18n.js?v=0.7.3"></script>
+<script src="lang-he.js?v=0.8.0"></script>
+<script src="i18n.js?v=0.8.0"></script>
 <script>
 "use strict";
 if (typeof document !== "undefined") (function(){
@@ -685,7 +689,7 @@ function withTimeout(p, ms, what){
 function makeDemoLink(){
   const L = { demo: true, onReply: null, onLost: null, onLive: null, writeKind: "demo" };
   let up = false, st = { active: false, size: 0, recv: 0, crc: null, pendingBegin: false, deadline: 0 }, cdTimer = null;
-  const fwNow = { v: "1.2.0" };
+  const fwNow = { v: "1.2.0", slot: "app0" };
   const reply = (c, s) => setTimeout(() => { if (up){ log("OTA_CTRL reply (demo)", hexb([c, s])); if (L.onReply) L.onReply(c, s); } }, 150);
   const opt = () => $("demoOutcome").value;
   const battOpt = () => $("demoBatt").value;
@@ -696,7 +700,7 @@ function makeDemoLink(){
     await new Promise(r => setTimeout(r, 400));
     if (opt() === "noreturn" && L.rebooted) throw new Error("No answer from the stick (demo: it doesn't come back).");
     up = true;
-    const info = "fw=" + fwNow.v + ";board=" + $("demoBoard").value + ";proto=1;slot=app0";
+    const info = "fw=" + fwNow.v + ";board=" + $("demoBoard").value + ";proto=1;slot=" + fwNow.slot + ";build=demo";
     log("INFO (demo)", info);
     const b = battOpt(), dv = new DataView(new ArrayBuffer(16));
     dv.setUint8(0, 1); dv.setUint8(1, 1); dv.setInt8(15, b === "usb" ? 0 : +b); dv.setUint8(9, b === "usb" ? 8 : 0);
@@ -739,6 +743,7 @@ function makeDemoLink(){
       setSim("RESTARTING…");
       reply(OTA.END, 0);
       fwNow.v = (prep && prep.version) || fwNow.v;
+      fwNow.slot = fwNow.slot === "app0" ? "app1" : "app0";      // a real stick boots the other slot after an update
       L.rebooted = true;
       setTimeout(() => L.disconnect(), 1100);
     } else if (c === OTA.ABORT){
@@ -820,11 +825,12 @@ async function connect(all){
   }
 }
 async function openLink(L, name){
-  stick = { name: name, board: null, fw: null, proto: null, bars: -1, usb: false };
+  stick = { name: name, board: null, fw: null, proto: null, slot: null, build: null, bars: -1, usb: false };
   attach(L);
   setConn(false, "Connecting…");
   const info = await L.connect();
   stick.board = info.board ? info.board.toUpperCase() : null; stick.fw = info.fw || null; stick.proto = info.proto || null;
+  stick.slot = info.slot || null; stick.build = info.build || null;
   setConn(true);
   log("connected:", name, JSON.stringify(info));
   if (!demo && !busy) rememberGood(stick.fw, stick.board);
@@ -850,7 +856,7 @@ function renderStick(){
   const parts = [];
   if (demo) parts.push(T("Demo stick"));
   parts.push(FW.BOARD_NAME[stick.board] || stick.board || "?");
-  parts.push(T("firmware {fw}", { fw: stick.fw || "?" }));
+  parts.push(T("firmware {fw}", { fw: (stick.fw || "?") + (stick.build ? " (" + stick.build + ")" : "") }));
   parts.push(bat + (stick.usb ? " ⚡ USB" : ""));
   el.textContent = parts.join(" · ");
 }
@@ -884,7 +890,7 @@ $("file").onchange = () => {
   log("file picked:", f.name, f.size + " bytes", f.type || "(no type)");
   const r = new FileReader();
   r.onload = () => { fileBytes = new Uint8Array(r.result); reprep(); };
-  r.onerror = () => { log("file read error:", r.error && r.error.message); showErr("Couldn't read that file."); };
+  r.onerror = () => { log("file read error:", r.error && r.error.message); showErr(T("Couldn't read that file.")); };
   r.readAsArrayBuffer(f);
 };
 $("btnDemoFile").onclick = async () => {
@@ -905,52 +911,75 @@ document.querySelectorAll("#srcSeg button").forEach(b => b.onclick = () => {
 });
 const GH = FW.pagesRepo(location.href, { owner: "menachemshapiro", repo: "sharpguide-web" });
 const GH_DIR = "firmware";
-$("ghRepoLink").textContent = GH.owner + "/" + GH.repo;
-$("ghRepoLink").href = "https://github.com/" + GH.owner + "/" + GH.repo + "/tree/main/" + GH_DIR;
+/* Where the page looks for builds. The firmware repo's release workflow copies every release's USB-installer files into
+   its ota/ folder (branch "sharpguide"): raw.githubusercontent.com lets a web page download those, while a
+   GitHub Release download is usually blocked for web pages (no CORS headers on the redirected file). */
+const FW_REPO = { owner: GH.owner, repo: "digital-sharpening-guide", path: "ota", ref: "sharpguide" };
+const SOURCES = [
+  { id: "fork", owner: FW_REPO.owner, repo: FW_REPO.repo, path: FW_REPO.path, ref: FW_REPO.ref, label: "Releases from your firmware repo" },
+  { id: "web", owner: GH.owner, repo: GH.repo, path: GH_DIR, ref: null, label: "Files in this page's firmware folder" },
+];
+SOURCES.forEach(src => { src.files = []; src.state = "idle"; src.why = null; });
+function srcUrl(src){ return "https://github.com/" + src.owner + "/" + src.repo + "/tree/" + (src.ref || "main") + "/" + src.path; }
+function srcWhere(src){ return src.owner + "/" + src.repo + "/" + src.path; }
 try { const u = localStorage.getItem("sharpguide.fwurl"); if (u) $("ghUrl").value = u; } catch(e){}
-let ghListed = false, ghFiles = [], ghNoFolder = false;
+let ghListed = false;
 let ghLast = null;
 function ghStatus(m, quiet){ ghLast = m; $("ghStatus").textContent = m ? I18N.msg(m) : ""; if (m && !quiet) log("github:", EN(m)); }
 
-async function listGithub(){
-  ghListed = true;
-  const api = "https://api.github.com/repos/" + GH.owner + "/" + GH.repo + "/contents/" + GH_DIR;
-  $("ghList").innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">" + T("Loading…") + "</div>";
+async function listSource(src){
+  const api = "https://api.github.com/repos/" + src.owner + "/" + src.repo + "/contents/" + src.path + (src.ref ? "?ref=" + encodeURIComponent(src.ref) : "");
   log("github: GET", api);
   try {
     const r = await fetch(api, { cache: "no-store" });
-    log("github: list HTTP", r.status);
-    if (r.status === 404){ ghFiles = []; ghNoFolder = true; renderGhList(); return; }
-    ghNoFolder = false;
-    if (r.status === 403){ const err = new Error("GitHub rate limit"); err.i18n = M("GitHub's limit for anonymous requests was reached (60 per hour). Try again later, or paste a link below."); throw err; }
-    if (!r.ok){ const err = new Error("GitHub answered HTTP " + r.status); err.i18n = M("GitHub answered HTTP {status}", { status: r.status }); throw err; }
+    log("github: list HTTP", r.status, src.id);
+    if (r.status === 404){ src.files = []; src.state = "none"; return; }
+    if (r.status === 403 || r.status === 429){ src.state = "err"; src.why = M("GitHub's limit for anonymous requests was reached (60 per hour). Try again later, or paste a link below."); return; }
+    if (!r.ok){ src.state = "err"; src.why = M("GitHub answered HTTP {status}", { status: r.status }); return; }
     const items = await r.json();
-    ghFiles = items.filter(x => x.type === "file" && /\.bin$/i.test(x.name))
+    src.files = (Array.isArray(items) ? items : []).filter(x => x.type === "file" && /\.bin$/i.test(x.name))
       .sort((a, b) => FW.cmpVer(FW.nameVersion(b.name), FW.nameVersion(a.name)) || (a.name < b.name ? -1 : 1));
-    log("github: found", ghFiles.length, ".bin files:", ghFiles.map(x => x.name).join(", "));
-    renderGhList();
+    src.files.forEach(f => { f._src = src; });
+    src.state = "ok";
+    log("github:", src.id, "found", src.files.length, ".bin files:", src.files.map(x => x.name).join(", "));
   } catch(e){
-    log("github: list failed:", e.name, e.message);
-    $("ghList").innerHTML = "";
-    ghStatus(M("Couldn't list the folder: {why}", { why: e.i18n || e.message }));
+    log("github: list failed:", src.id, e.name, e.message);
+    src.state = "err"; src.why = M("{err}", { err: e.message });
   }
+}
+async function listGithub(){
+  ghListed = true;
+  $("ghList").innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">" + T("Loading…") + "</div>";
+  ghStatus(null);
+  await Promise.all(SOURCES.map(listSource));
+  renderGhList();
 }
 function renderGhList(){
   const el = $("ghList");
   if (!ghListed) return;
-  if (ghNoFolder){ el.innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">" + T("No <code>firmware</code> folder in the repo yet. Upload a .bin there on GitHub (Add file → Upload files).") + "</div>"; return; }
-  if (!ghFiles.length){ el.innerHTML = "<div class=\"muted\" style=\"margin-top:6px\">" + T("No .bin files in the folder yet.") + "</div>"; return; }
   const board = stick && stick.board;
   el.innerHTML = "";
-  const mine = ghFiles.filter(f => FW.nameMatchesBoard(f.name, board)), rest = ghFiles.filter(f => !FW.nameMatchesBoard(f.name, board));
-  mine.concat(rest).forEach(f => {
-    const b = document.createElement("button");
-    const match = FW.nameMatchesBoard(f.name, board);
-    b.className = "ghfile" + (match ? " match" : "");
-    b.innerHTML = "<span><span class=\"ltr\">⬇︎ " + esc(f.name) + "</span>" + (match ? " <span class=\"muted\">· " + T("your board") + "</span>" : "") + "</span><span class=\"sz ltr\">" + FW.fmtKB(f.size) + "</span>";
-    b.onclick = () => downloadGhFile(f);
-    el.appendChild(b);
+  SOURCES.forEach(src => {
+    const head = document.createElement("div");
+    head.className = "muted"; head.style.marginTop = "10px";
+    head.innerHTML = "<b>" + esc(T(src.label)) + "</b> · <a target=\"_blank\" class=\"ltr\" href=\"" + esc(srcUrl(src)) + "\">" + esc(srcWhere(src)) + "</a>";
+    el.appendChild(head);
+    const note = t => { const d = document.createElement("div"); d.className = "muted"; d.style.marginTop = "4px"; d.textContent = t; el.appendChild(d); };
+    if (src.state === "none") return note(src.id === "fork" ? T("No releases yet. When you publish a release of the firmware, its files appear here.") : T("No firmware folder in the repo yet. Upload a .bin there on GitHub (Add file → Upload files)."));
+    if (src.state === "err") return note(T("Couldn't list the folder: {why}", { why: src.why }));
+    if (src.state !== "ok") return;
+    if (!src.files.length) return note(T("No .bin files in the folder yet."));
+    const mine = src.files.filter(f => FW.nameMatchesBoard(f.name, board)), rest = src.files.filter(f => !FW.nameMatchesBoard(f.name, board));
+    mine.concat(rest).forEach(f => {
+      const b = document.createElement("button");
+      const match = FW.nameMatchesBoard(f.name, board);
+      b.className = "ghfile" + (match ? " match" : "");
+      b.innerHTML = "<span><span class=\"ltr\">⬇︎ " + esc(f.name) + "</span>" + (match ? " <span class=\"muted\">· " + T("your board") + "</span>" : "") + "</span><span class=\"sz ltr\">" + FW.fmtKB(f.size) + "</span>";
+      b.onclick = () => downloadGhFile(f);
+      el.appendChild(b);
+    });
   });
+  refresh();
 }
 $("btnGhList").onclick = () => { if (!busy) listGithub(); };
 
@@ -974,8 +1003,9 @@ async function downloadGhFile(f){
   ghStatus(M("Downloading {name}…", { name: f.name }));
   let bytes = null, lastErr = null;
   // 1) raw.githubusercontent.com (allows downloads from web pages); 2) this site's own copy on GitHub Pages
+  const src = f._src || SOURCES[1];
   const urls = [f.download_url];
-  if (location.hostname.toLowerCase() === GH.owner.toLowerCase() + ".github.io") urls.push(GH_DIR + "/" + encodeURIComponent(f.name));
+  if (src.id === "web" && location.hostname.toLowerCase() === GH.owner.toLowerCase() + ".github.io") urls.push(GH_DIR + "/" + encodeURIComponent(f.name));
   for (let i = 0; i < urls.length && !bytes; i++){
     try { bytes = await fetchBytes(urls[i]); } catch(e){ lastErr = e; log("github: download failed:", e.name, e.message); }
   }
@@ -987,7 +1017,7 @@ async function downloadGhFile(f){
     return;
   }
   log("github: git checksum", sha ? (sha === f.sha ? "matches GitHub" : "not compared") : "skipped (no crypto.subtle)");
-  const where = GH.owner + "/" + GH.repo + "/" + GH_DIR;
+  const where = srcWhere(src);
   useDownloaded(bytes, f.name, sha === f.sha ? M("GitHub · {where} · download matches GitHub ✓", { where: where }) : M("GitHub · {where}", { where: where }));
 }
 $("btnGhUrl").onclick = async () => {
@@ -1195,10 +1225,10 @@ async function startUpdate(){
   setProgress(0, prep.image.length);
   refresh();
   const img = prep.image, crc = prep.crc, size = img.length, verbose = $("fVerbose").checked;
-  const ctx = { stage: "before", lost: false, oldFw: stick.fw, newFw: prep.version, board: stick.board, demo: demo, file: fileName, from: fileFrom };
+  const ctx = { stage: "before", lost: false, oldFw: stick.fw, oldSlot: stick.slot, oldBuild: stick.build, newFw: prep.version, board: stick.board, demo: demo, file: fileName, from: fileFrom };
   runner = { lost: () => { ctx.lost = true; if (replyWaiter) replyWaiter(); }, isLost: () => ctx.lost };
   lastRun = ctx;
-  log("=== UPDATE START ===", "file=" + fileName, "from=" + EN(fileFrom), "size=" + size, "crc32=" + FW.hex8(crc), "board=" + stick.board, "stick fw=" + stick.fw, "file fw=" + prep.version, "chunk=" + OTA.CHUNK, "writes=" + link.writeKind);
+  log("=== UPDATE START ===", "file=" + fileName, "from=" + EN(fileFrom), "size=" + size, "crc32=" + FW.hex8(crc), "board=" + stick.board, "stick fw=" + stick.fw, "slot=" + stick.slot, "build=" + stick.build, "file fw=" + prep.version, "chunk=" + OTA.CHUNK, "writes=" + link.writeKind);
   setTimeout(() => $("progCard").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   let outcome;
   try { outcome = await runUpdate(img, crc, size, ctx, verbose); }
@@ -1321,10 +1351,11 @@ function showResult(ctx, out, quiet){
     reconnect = true;
   } else {   // endSent: no answer to END
     cls = "warn"; title = T("Not sure if the update finished");
-    safe = T("<b>Your stick has a working firmware either way.</b> The connection was lost right at the end, so the page didn't hear whether the stick accepted the file. The stick only switches to new firmware after checking the whole file, so it's never left half-updated: it now runs either {old} or {new}.", { old: oldV, new: newV });
+    safe = T("<b>The stick is never left half-updated.</b> The connection was lost right at the end, so the page didn't hear whether the stick accepted the file. The stick only switches to new firmware after checking the whole file, so it now has either {old} or {new} complete.", { old: oldV, new: newV });
     next.push(T("Wait about 10 seconds, then tap <b>Reconnect</b> to see which version it runs."));
     next.push(T("If it still shows the old version, just run the update again."));
     next.push(T("If the screen stays dark, press the power button once."));
+    next.push(T("If it won't start at all, the new firmware itself is faulty: tap <b>What to do if it fails</b> and put your last good firmware back over USB."));
     reconnect = true;
   }
   const keepMsg = quiet && $("reconMsg") ? reconMsgM : null;
@@ -1375,7 +1406,7 @@ function renderGood(){
   el.className = "good"; el.innerHTML = h;
 }
 const HELP_TITLE = "If the update fails";
-const HELP_INTRO = "Your stick almost certainly still works. An update is written to a spare area, and the stick only switches to it after the whole file has arrived and checked out. Otherwise it keeps its old firmware.";
+const HELP_INTRO = "If an update fails partway, your stick still works: an update is written to a spare area, and the stick only switches to it after the whole file has arrived and checked out. If the update finished but the new firmware itself won't start, the stick can't go back by itself: put your last good firmware back over USB (below).";
 let helpArgs = null;
 function openHelp(title, intro, quiet){
   helpArgs = [title, intro];
@@ -1439,9 +1470,22 @@ function checkAfter(){
   if (!r || !stick || !$("reconMsg")) return;
   const now = stick.fw;
   if (r.stage === "installed" || r.stage === "endSent"){
-    if (r.newFw && now && now === r.newFw){
-      setRecon(M("<span style=\"color:var(--green);font-weight:700\">✓ Confirmed: the stick now runs firmware {v}.</span> All done.", { v: esc(now) }));
-      log("VERIFIED: stick runs", now);
+    // The stick runs from one of two app slots (app0 / app1). A successful update always switches slot, so the slot is
+    // the real proof; the version alone can't tell two builds that carry the same number apart.
+    const slotKnown = !!(r.oldSlot && stick.slot);
+    const switched = slotKnown ? stick.slot !== r.oldSlot : null;
+    log("after update: fw", now, "slot", stick.slot, "build", stick.build, "| before: fw", r.oldFw, "slot", r.oldSlot, "build", r.oldBuild);
+    if (switched === false){
+      setRecon(M("<b>The stick still runs its old firmware</b> ({v}, same memory slot as before), so the update didn't take. It's safe to use. You can run the update again.", { v: esc(now || "?") }));
+      log("after update: same slot as before — update did not take");
+    } else if (r.newFw && now && now === r.newFw){
+      setRecon(switched ? M("<span style=\"color:var(--green);font-weight:700\">✓ Confirmed: the stick now runs firmware {v}</span> (it switched to its other memory slot, so the new file is the one running). All done.", { v: esc(now) })
+                        : M("<span style=\"color:var(--green);font-weight:700\">✓ The stick reports firmware {v}.</span> All done.", { v: esc(now) }));
+      log("VERIFIED: stick runs", now, switched ? "(slot switched " + r.oldSlot + " → " + stick.slot + ")" : "(slot not reported)");
+      rememberGood(now, stick.board, r.file, r.from);
+    } else if (switched){
+      setRecon(M("The stick switched to the new file, but reports firmware {now} (the file said {want}).", { now: esc(now || "?"), want: esc(r.newFw || "?") }));
+      log("after update: slot switched but version is", now, "expected", r.newFw);
       rememberGood(now, stick.board, r.file, r.from);
     } else if (r.oldFw && now === r.oldFw){
       setRecon(M("<b>The stick still runs {v}</b> (the old version), so the update didn't take. It's safe to use. You can run the update again.", { v: esc(now) }));
