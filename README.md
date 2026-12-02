@@ -27,8 +27,13 @@ The stick does **not** appear in iPhone Settings → Bluetooth. That's normal: i
 ### In-use mode (full screen)
 - Tap **⛶ In-use mode**: the whole screen becomes the stick's colour, with a large angle, target, hint, side and strokes. Works in portrait and landscape.
 - Shows **● REC** if a session is recording. Turns grey with **NOT CONNECTED** if the link drops.
-- Asks the phone to keep the screen awake. If it still locks, set Auto-Lock to Never while sharpening, because the connection drops when the phone locks.
+- The screen always stays on in in-use mode.
 - Exit with **✕** or a double-tap anywhere.
+
+### Keep screen on
+- **Keep screen on while connected** switch on the Live tab (on by default, remembered). The connection drops if the phone locks, so this keeps it alive during a session.
+- Uses the Screen Wake Lock API where available, plus a tiny silent looping video (iOS doesn't dim the screen while video plays). It starts when you tap Connect, Demo or In-use mode, and resumes on your next tap after coming back to the page.
+- If the screen still goes dark, set iPhone Settings → Display & Brightness → Auto-Lock to Never while sharpening.
 
 ### Settings (sent to the stick immediately)
 - Target angle: presets 12–28°, slider 5–45°, ±0.5° steps
@@ -37,6 +42,8 @@ The stick does **not** appear in iPhone Settings → Bluetooth. That's normal: i
 - Buzzer, steady mode (smoothing), tenths of a degree
 
 The stick confirms each change. Zeroing and calibration are still done with the stick's buttons.
+
+**Changed-elsewhere warning:** if the stick reports a settings change this phone didn't make (someone used the stick's buttons, or another phone connected to it), a red banner says what changed and when, and it also shows on the in-use screen. Tap OK to dismiss it.
 
 ### Session report
 - Tap **Start session**, sharpen, tap **Stop**.
@@ -61,7 +68,7 @@ The stick confirms each change. Zeroing and calibration are still done with the 
 
 Already supported, no sign-in needed. The page runs entirely on each phone and talks only to the stick it connected to. Settings are stored on each stick; history is stored on each phone. If several sticks are nearby, they all appear in the Connect list with different names (for example `SharpGuide-48E4`).
 
-**Security note:** the stick has no Bluetooth pairing, so anyone nearby with this page could connect and change its settings. Firmware updates still need a physical button press on the stick.
+**Security note:** the stick has no Bluetooth pairing and accepts **several phones at once** (the firmware keeps advertising while connected, up to the Bluetooth library's limit, likely 3). So someone nearby could connect while you're using it and change settings. The page warns you when that happens (see Settings), but can't block it. Firmware updates still need a physical button press on the stick.
 
 ---
 
@@ -94,6 +101,7 @@ Stats in the report are time-weighted from the LIVE stream.
 | 0.3.1 | Removed newer JavaScript that Bluefy can't run; startup error box |
 | 0.3.2 | Removed all global names (clash with Bluefy's injected script). **First version that connects in Bluefy** |
 | 0.4.0 | Full-screen in-use mode with screen wake lock |
+| 0.5.0 | Keep-screen-on switch (wake lock + silent video fallback for iOS); warning when settings are changed from outside this phone |
 
 Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
 
@@ -110,6 +118,7 @@ Tested on: iPhone XR, iOS 18.7, Bluefy 3.9.3, M5StickS3 running firmware 1.2.0.
    - **Safeguards to add (firmware changes):**
      - **Pairing with a code:** the stick shows a 6-digit code on its screen the first time a phone connects; the phone must enter it. After that only paired phones can change settings or start an update. iPhones and Bluefy support this prompt natively.
      - **Signed firmware:** the stick only accepts firmware signed with your private key, so even someone who gets a button press can't install unofficial firmware.
+     - **One connection at a time:** stop advertising once a phone is connected, so nobody else can connect mid-session (a one-line change).
      - **"Allow updates" switch** in the stick's own menu, off by default.
      - Optionally, a stick-side switch to block settings changes from phones entirely.
 3. **Reconnect automatically** after the phone locks or Bluefy goes to the background.
