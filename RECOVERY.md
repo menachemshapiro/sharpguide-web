@@ -16,7 +16,7 @@ After a failed update the stick shows **UPDATE FAILED · Old firmware kept** and
 
 The **power button** is on the **left side** of the stick.
 
-- **StickS3:** press it once to turn the stick on.
+- **StickS3:** press it once to turn the stick on. With SharpGuide running, one press turns it off and one press turns it on. (The stick's own factory behaviour is different: one press = on / restart, two quick presses = off. That only applies when SharpGuide isn't running, for example after a failed USB install.)
 - **StickC Plus / Plus2:** press it once to wake the stick.
 
 Still dark? The battery may be empty. Plug the stick into USB power, wait 15 minutes, then press the power button again.
